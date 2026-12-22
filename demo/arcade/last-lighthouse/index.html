@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Last Lighthouse</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0a1418; color: #eef4f2; user-select: none; -webkit-user-select: none;
+    font: 20px/1.5 Georgia, "Times New Roman", serif; }
+  .bg { position: fixed; inset: 0; background: url(cover.jpg) center / cover no-repeat; }
+  .bg::after { content: ""; position: absolute; inset: 0; background: linear-gradient(#0a141855, #0a1418d9 65%); }
+  body.reading .bg::after { background: #0a141899; }
+  .screen { position: fixed; inset: 0; display: none; flex-direction: column; align-items: center;
+    padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+  .screen.on { display: flex; }
+  #title, #end { justify-content: flex-end; text-align: center; padding-bottom: max(40px, env(safe-area-inset-bottom)); }
+  h1 { font-size: 42px; line-height: 1.05; margin: 0 0 10px; color: #ffe6a6; text-shadow: 0 2px 14px #000; }
+  h2 { font-size: 30px; margin: 0 0 10px; color: #ffe6a6; text-shadow: 0 2px 10px #000; }
+  p { margin: 0 0 12px; text-shadow: 0 1px 6px #000; max-width: 600px; }
+  button { font: 600 18px/1.2 -apple-system, "Segoe UI", system-ui, sans-serif; color: #fff; background: #1f5f6bd9; border: 1px solid #9fe3e588;
+    border-radius: 14px; min-height: 48px; min-width: 150px; padding: 12px 18px; margin: 6px; cursor: pointer; }
+  button small { display: block; font-weight: 400; font-size: 14px; opacity: .85; margin-top: 3px; }
+  button:disabled { opacity: .4; }
+  button.sel, button:focus-visible { outline: 3px solid #ffe6a6; outline-offset: 2px; }
+  button.alt { background: #ffffff22; }
+  #hud { width: 100%; max-width: 640px; display: flex; justify-content: space-between;
+    font: 700 16px -apple-system, system-ui, sans-serif; text-shadow: 0 1px 4px #000; }
+  #card { flex: 1; width: 100%; max-width: 640px; display: flex; flex-direction: column; justify-content: center; min-height: 0; overflow-y: auto; }
+  #text, #head { background: #071014cc; }
+  #head { align-self: flex-start; padding: 6px 12px 4px; border-radius: 10px 10px 0 0; margin-bottom: 0; }
+  #text { padding: 10px 16px 14px; border-radius: 0 14px 14px 14px; }
+  #head { font-size: 15px; letter-spacing: 2px; text-transform: uppercase; color: #9fe3e5; margin-bottom: 8px;
+    font-family: -apple-system, system-ui, sans-serif; font-weight: 700; }
+  #text { font-size: 21px; animation: fade .6s; }
+  #text.fresh { animation: none; }
+  @keyframes fade { from { opacity: 0; transform: translateY(8px); } }
+  #opts { display: flex; flex-direction: column; width: 100%; max-width: 640px; }
+  #opts button { width: 100%; margin: 5px 0; }
+  @media (orientation: landscape) and (max-height: 500px) {
+    #opts { flex-direction: row; gap: 10px; }
+    #text { font-size: 18px; line-height: 1.4; }
+    h1 { font-size: 34px; }
+    #title, #end { padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+    #hud, #card, #opts { max-width: 760px; }
+  }
+</style>
+</head>
+<body>
+<div class="bg"></div>
+
+<div id="title" class="screen on">
+  <h1>The Last Lighthouse</h1>
+  <p>Five nights of storm. One tower. Keep the light burning.</p>
+  <div><button id="btnContinue" class="alt">Continue</button><button id="btnStart">Start</button></div>
+</div>
+
+<div id="play" class="screen">
+  <div id="hud"><span id="hNight"></span><span id="hOil"></span><span id="hHope"></span><span id="hShips"></span></div>
+  <div id="card"><div id="head"></div><div id="text"></div></div>
+  <div id="opts"></div>
+</div>
+
+<div id="end" class="screen">
+  <h2 id="endTitle"></h2>
+  <p id="endText"></p>
+  <p id="endBest"></p>
+  <div><button id="btnAgain">Play again</button></div>
+</div>
+
+<script>
+// The Last Lighthouse — история с выборами: 5 ночей, масло и надежда, 3 концовки. Состояние — window.game.
+const KEY = 'arcade-last-lighthouse';
+const $ = id => document.getElementById(id);
+
+const INTRO = [
+  "The keeper before you left a note on the kitchen table: Keep the light. Whatever happens, keep the light. Now you are alone on Gull Rock. The radio is broken, the boat won't come back until the storm is over, and the sky over the sea has turned the color of a bruise. The forecast says five nights.",
+  "The great lamp drinks oil, and the store is not deep. Hope is harder to count, but you can feel it draining away when the wind screams around the tower. Ships still pass in the dark, closer to the rocks than they should be. Your light is all they have. You climb the stairs.",
+];
+
+// Ночь: вступление, вопрос, два решения. cost — сколько масла нужно, add — что меняется, out — что было дальше
+const NIGHTS = [
+  { setup: "The first night. Rain hammers the glass so hard it sounds like gravel. You trim the wick and light the lamp, and the beam swings out across the water, slow and steady. For an hour there is nothing but noise. Then, far out, you see a tiny green light: a fishing boat, drifting toward Gull Reef.",
+    ask: "The boat is far too close to the reef. You can turn the lamp up to full flame, which burns extra oil but reaches much farther. Or you can signal with the hand lantern from the gallery. It costs nothing, but it is small, and the crew would have to be looking right at you.",
+    choices: [
+      { t: 'Full flame', cost: 1, add: { oil: -1, ships: 1, hope: 1 },
+        out: "The beam leaps out like a white arm across the sea. The green light hesitates, then swings wide of the reef. Somewhere out there, someone is shouting with joy. You will never meet them, but you smile all the way down the stairs." },
+      { t: 'Hand lantern', add: { ships: 1, hope: -1 },
+        out: "You swing the lantern until your arms burn. The boat turns at the very last moment, passing so close to the reef you can almost hear the hull groan. They make it. Afterwards you sit on the wet floor, shaking, wondering how many nights like this you have in you." },
+    ] },
+  { setup: "The second night brings fog along with the rain. The beam hits a white wall and simply stops. You can barely see your own hands. Down in the kitchen, the broken radio crackles to life. A faint voice says something about a ferry, then the words dissolve into static. You stare at the speaker for a long time.",
+    ask: "You could spend the night fixing the radio with spare wire, hoping to hear that voice again. Or you could sound the old fog horn by hand, once every minute, until dawn. The horn needs no oil at all, but it is brutal, lonely work.",
+    choices: [
+      { t: 'Fix the radio', add: { hope: 2 },
+        out: "By three in the morning the radio speaks clearly. The ferry is fine; it turned back to port hours ago. Then the harbor master's voice cuts in, asking if the keeper on Gull Rock is all right. You say yes, and for the first time in days, it is true." },
+      { t: 'Sound the fog horn', add: { ships: 1, hope: -1 },
+        out: "You pump the horn until your shoulders scream. Long and low, every minute. Near dawn the fog thins, and you see a small sailboat tucked safely in the cove below. Its owner is waving both arms at your tower. You are far too tired to wave back." },
+    ] },
+  { setup: "The third night is the worst yet. The wind rips a shutter off the lamp room, and rain blows in sideways. A pane cracks. Below, the waves climb higher up the rock than you have ever seen. In the oil store you find a small grey cat, soaked and furious. It must have come with the last supply boat.",
+    ask: "The cracked pane will let the wind blow out the flame. You can stand guard all night with your coat pressed over the glass. Or you can carry the oil up from the store before the sea floods it. You cannot do both, and the storm is not waiting.",
+    choices: [
+      { t: 'Guard the flame', cost: 1, add: { oil: -1, ships: 1 },
+        out: "You stand with your back to the broken pane all night, coat flapping, the cat tucked inside your sweater. The flame never goes out. At dawn you find that the sea has ruined one can of oil. Still worth it: a cargo ship passed the point safely at midnight." },
+      { t: 'Save the oil', add: { oil: 1, hope: 1 },
+        out: "You haul the cans up the stairs one by one, the cat following like a tiny supervisor. When you return, the flame is out. You relight it with shaking hands. Did anyone need it in those dark minutes? You will never know. The cat purrs anyway, and somehow that helps." },
+    ] },
+  { setup: "The fourth night begins strangely calm. The wind drops, the rain softens, and the cat sleeps by the stove. You read the old keeper's logbook: forty years of storms in the same neat handwriting. On the very last page he wrote: The light is not only for the ships. It is also for the keeper.",
+    ask: "After midnight the storm returns, and you spot red flares to the north: a lifeboat in trouble, far beyond your beam. You can turn the lamp north and burn it hard to reach them, which takes a lot of oil. Or you can keep the usual rotation for the southern channel.",
+    choices: [
+      { t: 'Turn the beam north', cost: 2, add: { oil: -2, ships: 2, hope: 1 },
+        out: "The beam stretches farther than you thought possible. The flares stop, then a steady white light answers: the lifeboat has seen you. It crawls home along your beam like a bead on a string. Six people sleep in warm beds tonight because of you." },
+      { t: 'Keep the rotation', add: { ships: 1, hope: -1 },
+        out: "You hold the rotation. A trawler slips safely through the southern channel, but the red flares to the north fade, one by one. At dawn the radio says the lifeboat crew was found clinging to a buoy, alive. You let out a breath you have held for hours." },
+    ] },
+  { setup: "The fifth night. The radio wakes you: a convoy of three supply ships is coming through the strait before dawn, and one of them carries oil for Gull Rock. The captain asks for the strongest light you can give. Outside, the storm is making one last furious effort to tear the tower down.",
+    ask: "You check what is left in the store. You could pour every last drop into the lamp and burn it white-hot until sunrise. Or you could keep a steady, ordinary flame and trust the convoy to find its way, the way ships have always done.",
+    choices: [
+      { t: 'Burn everything', cost: 1, add: { ships: 2, hope: 1 }, empty: true,
+        out: "The lamp roars. The beam is so bright it turns the rain into falling silver. Three dark shapes slide through the strait into calm water. As the sky turns grey, the last ship blows its horn three times. It is the sound of someone saying thank you." },
+      { t: 'Steady flame', add: { ships: 1 },
+        out: "Your steady beam turns and turns. Two ships slip through without trouble. The third waits outside the strait until dawn, then follows them in, slow and careful. Nobody is hurt. Later that morning, a small boat brings fresh oil and warm bread to the foot of your rock." },
+    ] },
+];
+
+const ENDINGS = {
+  keeper: ['Keeper of Gull Rock', "Morning comes gold and quiet. The harbor master steps off the supply boat with a list of names: every crew you guided home. It is a long list. \"The old keeper would be proud,\" she says. You look up at the tower, then down at the cat, and decide you are staying."],
+  dawn: ["Storm's End", "The storm moves out to sea and leaves a clean blue morning behind. You did what you could. Some nights you chose the ships, some nights you chose yourself, and both were real choices. When the supply boat comes, you wave from the rock, tired and alive."],
+  dark: ['The Long Dark', "The storm ends, but part of you is still out on the black water. When the supply boat comes, you climb aboard with the cat and don't look back. A new keeper will light the lamp tonight. Maybe one day you will return and read the logbook again."],
+};
+
+const FRESH = { night: 1, oil: 5, hope: 5, ships: 0 };
+window.game = { ...FRESH };
+let store = load();
+// Где читатель: intro0, intro1, setup, ask, out (pick — какой выбор сделан)
+let phase = 'intro0', pick = 0, shownNight = 1, sel = 0;
+
+function load() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} }
+const num = k => +window.game[k] || 0;
+function screen(id) { document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); document.body.classList.toggle('reading', id === 'play'); }
+const night = () => NIGHTS[Math.max(1, Math.min(5, num('night'))) - 1];
+
+function hud() {
+  $('hNight').textContent = phase.startsWith('intro') ? 'Gull Rock' : `Night ${num('night')} / 5`;
+  $('hOil').textContent = `🛢 ${num('oil')}`;
+  $('hHope').textContent = `♥ ${num('hope')}`;
+  $('hShips').textContent = `⛵ ${num('ships')}`;
+}
+
+function option(label, sub, fn, disabled) {
+  const b = document.createElement('button');
+  b.innerHTML = label + (sub ? `<small>${sub}</small>` : '');
+  b.disabled = !!disabled; b.onclick = fn;
+  $('opts').appendChild(b);
+}
+function effects(c) {
+  const parts = [];
+  if (c.empty) parts.push('uses all oil');
+  for (const k in c.add) if (!(c.empty && k === 'oil')) parts.push(`${c.add[k] > 0 ? '+' : ''}${c.add[k]} ${k}`);
+  return parts.join(' · ');
+}
+
+// Показать текущий экран; числа берём из window.game каждый раз
+function render() {
+  const g = window.game, n = night();
+  shownNight = num('night');
+  $('opts').innerHTML = '';
+  let head = '', text = '';
+  if (phase === 'intro0' || phase === 'intro1') {
+    head = 'Gull Rock'; text = INTRO[+phase.slice(5)];
+    option('Continue', '', () => go(phase === 'intro0' ? 'intro1' : 'setup'));
+  } else if (phase === 'setup') {
+    head = `Night ${num('night')}`;
+    text = n.setup + (num('oil') <= 0 ? ' The oil store is empty. You light candles in the lamp room and hold on.' : '');
+    option('Continue', '', () => go('ask'));
+  } else if (phase === 'ask') {
+    head = `Night ${num('night')} · Decision`; text = n.ask;
+    n.choices.forEach((c, i) => option(c.t, (c.cost && num('oil') < c.cost) ? `needs ${c.cost} oil` : effects(c),
+      () => choose(i), c.cost && num('oil') < c.cost));
+  } else {
+    head = `Night ${num('night')} · Morning`; text = n.choices[pick].out;
+    option(num('night') >= 5 ? 'See how it ends' : 'Next night', '', next);
+  }
+  $('head').textContent = head;
+  $('text').textContent = text;
+  $('text').classList.remove('fresh'); void $('text').offsetWidth;
+  sel = Math.max(0, [...$('opts').children].findIndex(b => !b.disabled)); mark();
+  hud();
+  store.save = { game: { ...g }, phase, pick }; save();
+}
+
+function go(p) { phase = p; if (p === 'setup' && num('oil') <= 0) window.game.hope = num('hope') - 1; render(); }
+
+function choose(i) {
+  const g = window.game, c = night().choices[i];
+  if (c.cost && num('oil') < c.cost) return;
+  for (const k in c.add) g[k] = num(k) + c.add[k];
+  if (c.empty) g.oil = 0;
+  pick = i; phase = 'out'; render();
+}
+
+function next() {
+  if (num('night') >= 5) { finish(); return; }
+  window.game.night = num('night') + 1;
+  go('setup');
+}
+
+function ending() {
+  if (num('hope') <= 2) return 'dark';
+  if (num('ships') >= 5 && num('hope') >= 3) return 'keeper';
+  return 'dawn';
+}
+function finish() {
+  const e = ENDINGS[ending()];
+  store.best = Math.max(store.best || 0, num('ships'));
+  store.endings = [...new Set([...(store.endings || []), e[0]])];
+  delete store.save; save();
+  $('endTitle').textContent = e[0];
+  $('endText').textContent = e[1];
+  $('endBest').textContent = `Ships saved: ${num('ships')} · Best: ${store.best} · Endings found: ${store.endings.length}/3`;
+  screen('end'); sel = 0; mark();
+}
+
+// Числа могли поменять снаружи — обновить HUD; сменили ночь — начать её с вступления
+setInterval(() => {
+  if (!$('play').classList.contains('on')) return;
+  if (num('night') !== shownNight && !phase.startsWith('intro')) { phase = 'setup'; render(); return; }
+  hud();
+  if (phase === 'ask') night().choices.forEach((c, i) => { const b = $('opts').children[i]; if (b) b.disabled = !!(c.cost && num('oil') < c.cost); });
+}, 300);
+
+$('btnStart').onclick = () => { window.game = { ...FRESH }; phase = 'intro0'; screen('play'); render(); };
+$('btnContinue').onclick = () => { const s = store.save; window.game = { ...FRESH, ...s.game }; phase = s.phase; pick = s.pick | 0; screen('play'); render(); };
+$('btnAgain').onclick = () => { screen('title'); titleButtons(); };
+function titleButtons() { $('btnContinue').style.display = store.save ? '' : 'none'; sel = store.save ? 0 : 1; mark(); }
+
+// Клавиатура и экранный геймпад: стрелки — выбор, пробел/Enter — нажать
+const visible = () => [...document.querySelectorAll('.screen.on button')].filter(b => b.offsetParent);
+function mark() { const v = visible(); v.forEach((b, i) => b.classList.toggle('sel', i === Math.min(sel, v.length - 1))); }
+document.addEventListener('keydown', e => {
+  const k = e.key, v = visible();
+  if (k === ' ' || k === 'Enter' || k.startsWith('Arrow')) e.preventDefault();
+  if (!v.length) return;
+  const step = k === 'ArrowRight' || k === 'ArrowDown' ? 1 : k === 'ArrowLeft' || k === 'ArrowUp' ? -1 : 0;
+  if (step) {
+    for (let i = 0; i < v.length; i++) { sel = (Math.min(sel, v.length - 1) + step + v.length) % v.length; if (!v[sel].disabled) break; }
+    mark();
+  } else if (k === ' ' || k === 'Enter') { const b = v[Math.min(sel, v.length - 1)]; if (!b.disabled) b.click(); }
+});
+
+titleButtons();
+</script>
+</body>
+</html>

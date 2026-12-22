@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f2a44">
+<title>Paper Cranes</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#1f2a44;color:#fff8ee;font:16px/1.4 -apple-system,system-ui,"Helvetica Neue",Arial,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#safe{position:fixed;top:env(safe-area-inset-top);right:env(safe-area-inset-right);bottom:env(safe-area-inset-bottom);left:env(safe-area-inset-left);pointer-events:none}
+.screen{position:fixed;inset:0;display:none;align-items:center;justify-content:center;text-align:center;background:rgba(20,26,44,.8);padding:calc(env(safe-area-inset-top) + 12px) calc(env(safe-area-inset-right) + 12px) calc(env(safe-area-inset-bottom) + 12px) calc(env(safe-area-inset-left) + 12px)}
+.screen.on{display:flex}
+#menu{background:#1f2a44 url(cover.jpg) center/cover no-repeat}
+.card{display:flex;flex-direction:column;align-items:center;gap:12px;max-width:440px;max-height:100%;overflow:auto;padding:20px 24px;border-radius:24px;background:rgba(24,30,52,.62);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+h1{font-size:clamp(34px,9vmin,58px);line-height:1.05;color:#fff;text-shadow:0 0 18px #ffb4a2,0 0 36px #e5989b}
+h2{font-size:30px;color:#fff;text-shadow:0 0 14px #ffb4a2}
+p{color:#ffe5d9;max-width:360px}
+.big{font-size:22px;color:#fff}
+button{min-width:190px;min-height:48px;padding:10px 26px;border-radius:24px;border:2px solid #ffb4a2;background:rgba(255,180,162,.16);color:#fff;font-family:inherit;font-size:18px;font-weight:600;cursor:pointer}
+button.sel{background:#e5989b;border-color:#fff;box-shadow:0 0 18px #ffb4a2}
+#pauseBtn{position:fixed;top:calc(env(safe-area-inset-top) + 6px);right:calc(env(safe-area-inset-right) + 6px);width:44px;height:44px;min-width:0;min-height:0;padding:0;border-radius:22px;font-size:16px;display:none;background:rgba(24,30,52,.5);border-color:rgba(255,255,255,.4)}
+@media (max-height:440px){.card{gap:6px;padding:12px 20px}h1{font-size:32px}h2{font-size:24px}.card p{font-size:14px}}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="safe"></div>
+<button id="pauseBtn" aria-label="Pause">❚❚</button>
+<div class="screen on" id="menu"><div class="card">
+  <h1>Paper Cranes</h1>
+  <p>A quiet game of memory. Turn over the cards and find the matching paper birds. Every pair folds into a crane and flies away.</p>
+  <button id="startBtn">Start</button>
+  <button id="contBtn">Continue</button>
+  <p id="menuBest"></p>
+  <p style="font-size:13px;opacity:.8">Tap a card to turn it. Keys: arrows move the frame, Space turns a card.</p>
+</div></div>
+<div class="screen" id="pause"><div class="card">
+  <h2>Paused</h2>
+  <button id="resumeBtn">Resume</button>
+  <button id="menuBtn">Menu</button>
+</div></div>
+<div class="screen" id="over"><div class="card">
+  <h2 id="overTitle">All cranes are free</h2>
+  <p class="big" id="overScore"></p>
+  <p id="overBest"></p>
+  <button id="againBtn">Play again</button>
+  <button id="overMenuBtn">Menu</button>
+</div></div>
+<script>
+// ---------- Сохранение: рекорд и незаконченная партия в localStorage ----------
+const KEY = 'arcade-paper-cranes';
+function loadSave() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
+function writeSave() { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} }
+let store = loadSave();
+
+// Всё состояние партии — здесь; best — меньше всего ходов за три уровня (0 — ещё не было)
+var game = { cranes: 0, moves: 0, level: 1, best: store.best || 0 };
+
+const LEVELS = [[3, 4], [4, 4], [4, 5]];   // столбцы × строки в портрете
+// Десять бумажных птиц: многоугольники в квадрате 100×100; a — основной цвет, b — тень, c — бумага, d — акцент
+const BIRDS = [
+  { a: '#e85d75', b: '#b23a55', d: '#2b2d42', p: [['M30 60L50 45L70 60L50 70Z', 'a'], ['M50 45L20 15L45 55Z', 'b'], ['M50 45L80 15L55 55Z', 'a'], ['M30 60L15 30L22 30L35 58Z', 'b'], ['M70 60L88 40L80 62Z', 'a']] },
+  { a: '#d9dfeb', b: '#8e98b4', d: '#f4a259', p: [['M25 65L75 65L65 78L35 78Z', 'a'], ['M40 65L75 45L70 65Z', 'b'], ['M28 66L30 30L36 30L34 66Z', 'a'], ['M30 30L36 22L44 28L36 30Z', 'a'], ['M44 28L52 30L42 31Z', 'd']] },
+  { a: '#8ecae6', b: '#4f9ec4', d: '#023047', p: [['M20 55L60 45L80 60L50 68Z', 'a'], ['M40 52L55 20L65 50Z', 'b'], ['M80 60L95 52L92 68Z', 'b'], ['M20 55L14 48L26 46Z', 'a'], ['M14 48L8 50L15 51Z', 'd']] },
+  { a: '#b08968', b: '#7f5539', d: '#ffd166', p: [['M30 30L70 30L75 80L25 80Z', 'a'], ['M30 30L32 18L42 30Z', 'b'], ['M70 30L68 18L58 30Z', 'b'], ['M36 40L44 33L50 40L44 47Z', 'd'], ['M50 40L56 33L64 40L56 47Z', 'd'], ['M47 47L53 47L50 55Z', 'b'], ['M25 45L36 52L30 78Z', 'b'], ['M75 45L64 52L70 78Z', 'b']] },
+  { a: '#2b2d42', b: '#14151f', d: '#f6bd60', p: [['M35 20L65 20L72 85L28 85Z', 'a'], ['M42 36L58 36L62 82L38 82Z', 'c'], ['M45 26L55 26L50 33Z', 'd'], ['M30 85L42 85L36 92Z', 'd'], ['M58 85L70 85L64 92Z', 'd'], ['M28 40L22 70L32 60Z', 'b'], ['M72 40L78 70L68 60Z', 'b']] },
+  { a: '#ff8fab', b: '#e05780', d: '#2b2d42', p: [['M45 32L75 36L62 52L40 46Z', 'a'], ['M50 38L70 40L60 48Z', 'b'], ['M45 34L30 15L35 12L50 31Z', 'a'], ['M30 15L22 23L28 12Z', 'd'], ['M57 50L59 90L62 90L61 50Z', 'b'], ['M60 70L72 66L61 73Z', 'b']] },
+  { a: '#52b788', b: '#2d6a4f', d: '#e63946', p: [['M30 55L70 40L60 62Z', 'a'], ['M50 48L40 10L60 45Z', 'b'], ['M55 46L80 18L62 50Z', 'a'], ['M30 55L5 60L30 57Z', 'd'], ['M62 58L85 76L70 55Z', 'b'], ['M38 56L50 54L44 60Z', 'd']] },
+  { a: '#a68a64', b: '#6f5e46', d: '#fefae0', p: [['M50 45L5 30L20 50L50 56Z', 'a'], ['M50 45L95 30L80 50L50 56Z', 'b'], ['M45 45L50 30L55 45Z', 'd'], ['M42 56L58 56L55 76L45 76Z', 'a'], ['M48 30L50 24L52 30Z', 'b']] },
+  { a: '#ffd166', b: '#e0a526', d: '#f77f00', p: [['M20 55L75 50L85 70L30 75Z', 'a'], ['M65 52L70 30L82 34L78 52Z', 'a'], ['M82 36L95 40L82 43Z', 'd'], ['M35 58L65 55L55 66Z', 'b'], ['M20 55L12 48L22 62Z', 'b']] },
+  { a: '#9a8c98', b: '#6d6075', d: '#e76f51', p: [['M25 50L65 40L75 65L35 72Z', 'a'], ['M60 45L75 65L62 63Z', 'd'], ['M60 42L70 28L80 40Z', 'a'], ['M80 38L88 40L80 42Z', 'd'], ['M25 50L8 42L12 58Z', 'b'], ['M38 52L58 48L50 60Z', 'b']] },
+];
+const PATHS = BIRDS.map(b => b.p.map(([d, c]) => [new Path2D(d), c]));
+const CRANE = BIRDS[0].p.map(([d]) => new Path2D(d));
+
+let state = 'menu';            // menu | play | pause | over
+let cards = [], open = [], cursor = 0, builtLevel = 0, banner = 0, bannerText = '', nextT = 0, tt = 0, usingKeys = false, flyers = [], doneT = 0;
+
+// ---------- Холст, чёткость и безопасная зона ----------
+const $ = id => document.getElementById(id);
+const cv = $('cv'), ctx = cv.getContext('2d'), safeEl = $('safe');
+let W = 0, H = 0, S = { x: 0, y: 0, w: 1, h: 1 };
+function resize() {
+  W = innerWidth; H = innerHeight;
+  const dpr = Math.min(2, devicePixelRatio || 1);
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const r = safeEl.getBoundingClientRect();
+  S = { x: r.left, y: r.top, w: Math.max(1, r.width), h: Math.max(1, r.height) };
+  if (state !== 'play' && cards.length) draw();
+}
+addEventListener('resize', resize);
+
+// ---------- Экраны и выбор кнопок клавишами ----------
+let sel = 0;
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
+  $('pauseBtn').style.display = id ? 'none' : 'block';
+  sel = 0; markSel();
+}
+function btns() {
+  const s = document.querySelector('.screen.on');
+  return s ? [...s.querySelectorAll('button')].filter(b => b.style.display !== 'none') : [];
+}
+function markSel() { btns().forEach((b, i) => b.classList.toggle('sel', i === sel)); }
+function onBtn(id, fn) { $(id).addEventListener('click', e => { e.currentTarget.blur(); fn(); }); }
+function showMenu() {
+  state = 'menu';
+  $('contBtn').style.display = store.run ? '' : 'none';
+  $('menuBest').textContent = game.best > 0 ? 'Best: all three levels in ' + game.best + ' moves' : '';
+  show('menu');
+}
+
+// ---------- Уровни и карточки ----------
+const lvl = () => Math.max(1, Math.min(3, Math.floor(Number(game.level) || 1)));
+function buildLevel(n, saved) {
+  const [c, r] = LEVELS[n - 1], pairs = c * r / 2;
+  if (Array.isArray(saved) && saved.length === c * r) cards = saved.map(s => ({ id: s.id, done: s.done, flip: s.done ? 1 : 0, up: false }));
+  else {
+    // Выбираем птиц и перемешиваем пары
+    const ids = [...BIRDS.keys()].sort(() => Math.random() - 0.5).slice(0, pairs);
+    const deck = [...ids, ...ids];
+    for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; }
+    cards = deck.map(id => ({ id, done: false, flip: 0, up: false }));
+  }
+  builtLevel = n; open = []; cursor = Math.min(cursor, cards.length - 1); nextT = 0; flyers = [];
+  bannerText = 'Level ' + n; banner = 1.6;
+}
+function layout() {
+  // Портрет — как в LEVELS, альбом — повёрнутая сетка; карточки 4:5
+  const [c0, r0] = LEVELS[builtLevel - 1], land = S.w > S.h;
+  const cols = land ? r0 : c0, rows = land ? c0 : r0;
+  const top = 58, gap = Math.max(6, Math.min(S.w, S.h) * 0.02);
+  const aw = S.w - gap * 2, ah = S.h - top - gap;
+  const cw = Math.min((aw - gap * (cols - 1)) / cols, ((ah - gap * (rows - 1)) / rows) * 0.8);
+  const ch = cw * 1.25;
+  const gw = cols * cw + (cols - 1) * gap, gh = rows * ch + (rows - 1) * gap;
+  const x0 = S.x + (S.w - gw) / 2, y0 = S.y + top + (ah - gh) / 2;
+  // В альбоме сетка транспонирована: при повороте карточки остаются на «своих» местах
+  const pos = i => land ? [Math.floor(i / c0), i % c0] : [i % c0, Math.floor(i / c0)];
+  const idx = (cx, cy) => land ? cx * c0 + cy : cy * c0 + cx;
+  return { cols, rows, cw, ch, gap, x0, y0, pos, idx, rect: i => { const [cx, cy] = pos(i); return { x: x0 + cx * (cw + gap), y: y0 + cy * (ch + gap) }; } };
+}
+
+// ---------- Партия ----------
+function start(run) {
+  if (run) { game.cranes = run.cranes; game.moves = run.moves; game.level = run.level; buildLevel(lvl(), run.cards); }
+  else { game.cranes = 0; game.moves = 0; game.level = 1; buildLevel(1); }
+  cursor = 0; state = 'play'; show(null);
+}
+function snapshot() { return { cranes: game.cranes, moves: game.moves, level: lvl(), cards: cards.map(c => ({ id: c.id, done: c.done })) }; }
+function pause() {
+  if (state !== 'play') return;
+  state = 'pause'; store.run = snapshot(); writeSave(); show('pause');
+}
+function end() {
+  state = 'over';
+  const moves = Math.floor(Number(game.moves) || 0), isBest = !store.best || moves < store.best;
+  if (isBest) store.best = moves;
+  game.best = store.best;
+  store.run = null; writeSave();
+  $('overScore').textContent = Math.floor(Number(game.cranes) || 0) + ' cranes in ' + moves + ' moves';
+  $('overBest').textContent = isBest ? 'New best!' : 'Best: ' + game.best + ' moves';
+  show('over');
+}
+function turn(i) {
+  const c = cards[i];
+  if (!c || c.done || c.up || open.length >= 2 || banner > 0.6) return;
+  c.up = true; open.push(i);
+  if (open.length === 2) {
+    game.moves = Math.floor(Number(game.moves) || 0) + 1;
+    const [a, b] = open.map(k => cards[k]);
+    nextT = a.id === b.id ? 0.55 : 1.0;
+  }
+}
+function settle() {
+  // Пара сложилась в журавлика и улетает; не пара — карточки переворачиваются обратно
+  const [i, j] = open, a = cards[i], b = cards[j];
+  if (a.id === b.id) {
+    a.done = b.done = true;
+    game.cranes = Math.floor(Number(game.cranes) || 0) + 1;
+    const L = layout();
+    for (const k of [i, j]) { const r = L.rect(k); flyers.push({ x: r.x + L.cw / 2, y: r.y + L.ch / 2, s: L.cw / 100, t: 0, id: a.id, dir: Math.random() < .5 ? -1 : 1 }); }
+    store.run = snapshot(); writeSave();
+  }
+  a.up = b.up = false; open = [];
+}
+
+function update(dt) {
+  tt += dt; banner -= dt;
+  if (lvl() !== builtLevel) { buildLevel(lvl()); store.run = snapshot(); writeSave(); }
+  for (const c of cards) { const want = c.up || c.done ? 1 : 0; c.flip += (want - c.flip) * Math.min(1, dt * 12); }
+  if (open.length === 2) { nextT -= dt; if (nextT <= 0) settle(); }
+  for (let i = flyers.length - 1; i >= 0; i--) { const f = flyers[i]; f.t += dt; if (f.t > 2.2) flyers.splice(i, 1); }
+  // Все пары найдены — журавлики улетают, потом следующий уровень или итог
+  if (open.length === 0 && cards.length && cards.every(c => c.done)) {
+    doneT += dt;
+    if (doneT > 1.3) { doneT = 0; if (lvl() >= 3) end(); else game.level = lvl() + 1; }
+  } else doneT = 0;
+}
+
+// ---------- Рисование ----------
+const COL = { c: '#fffaf0' };
+function drawBird(id, x, y, size) {
+  const b = BIRDS[id];
+  ctx.save(); ctx.translate(x - size / 2, y - size / 2); ctx.scale(size / 100, size / 100);
+  for (const [p, k] of PATHS[id]) { ctx.fillStyle = k === 'c' ? COL.c : b[k]; ctx.fill(p); }
+  ctx.strokeStyle = 'rgba(0,0,0,.18)'; ctx.lineWidth = 1;
+  for (const [p] of PATHS[id]) ctx.stroke(p);
+  ctx.restore();
+}
+function rrect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+function draw() {
+  const g = ctx.createLinearGradient(0, 0, W, H);
+  g.addColorStop(0, '#2b3a67'); g.addColorStop(1, '#5c4a72');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  // Далёкие журавлики плывут по фону
+  ctx.globalAlpha = 0.08;
+  for (let i = 0; i < 6; i++) {
+    const x = ((i * 173 + tt * 12) % (W + 120)) - 60, y = (i * 0.17 % 1) * H;
+    ctx.save(); ctx.translate(x, y); ctx.scale(0.5, 0.5); ctx.fillStyle = '#fff'; for (const p of CRANE) ctx.fill(p); ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+  if (!cards.length) return;
+  const L = layout(), rad = Math.max(6, L.cw * 0.1);
+  cards.forEach((c, i) => {
+    const r = L.rect(i);
+    if (c.done && c.flip > 0.98) {
+      // Пустое место улетевшей пары
+      ctx.strokeStyle = 'rgba(255,255,255,.12)'; ctx.lineWidth = 1.5; rrect(r.x + 2, r.y + 2, L.cw - 4, L.ch - 4, rad); ctx.stroke();
+    } else {
+      const k = Math.abs(Math.cos(c.flip * Math.PI)), face = c.flip > 0.5;
+      ctx.save(); ctx.translate(r.x + L.cw / 2, r.y + L.ch / 2); ctx.scale(Math.max(0.02, k), 1);
+      rrect(-L.cw / 2, -L.ch / 2, L.cw, L.ch, rad);
+      if (face) {
+        ctx.fillStyle = '#fffaf0'; ctx.fill();
+        ctx.restore(); ctx.save(); ctx.translate(r.x + L.cw / 2, r.y + L.ch / 2); ctx.scale(Math.max(0.02, k), 1);
+        drawBird(c.id, 0, 0, L.cw * 0.88);
+      } else {
+        // Рубашка: бумага с диагональными сгибами
+        ctx.fillStyle = '#e5989b'; ctx.fill();
+        ctx.clip();
+        ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(-L.cw / 2, -L.ch / 2); ctx.lineTo(L.cw / 2, L.ch / 2); ctx.moveTo(L.cw / 2, -L.ch / 2); ctx.lineTo(-L.cw / 2, L.ch / 2); ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.save(); ctx.scale(L.cw / 260, L.cw / 260); ctx.translate(-50, -50); for (const p of CRANE) ctx.fill(p); ctx.restore();
+      }
+      ctx.restore();
+    }
+    if (usingKeys && i === cursor) {
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; rrect(r.x - 4, r.y - 4, L.cw + 8, L.ch + 8, rad + 3); ctx.stroke();
+    }
+  });
+  // Журавлики пар: складываются из птицы и улетают вверх
+  for (const f of flyers) {
+    const k = Math.min(1, f.t / 0.5), fly = Math.max(0, f.t - 0.5);
+    const x = f.x + f.dir * fly * fly * 60, y = f.y - fly * fly * 140 - fly * 60, size = 100 * f.s * (0.9 - 0.4 * k);
+    ctx.globalAlpha = Math.max(0, 1 - fly / 1.7);
+    if (k < 1) { ctx.globalAlpha *= 1 - k; drawBird(f.id, x, y, size); ctx.globalAlpha = Math.max(0, 1 - fly / 1.7) * k; }
+    ctx.save(); ctx.translate(x, y); ctx.scale(size / 100 * f.dir, size / 100); ctx.rotate(Math.sin(f.t * 10) * 0.08); ctx.translate(-50, -50);
+    ctx.fillStyle = '#fffaf0'; for (const p of CRANE) ctx.fill(p);
+    ctx.fillStyle = BIRDS[f.id].a; ctx.globalAlpha *= 0.6; ctx.fill(CRANE[1]); ctx.fill(CRANE[3]);
+    ctx.restore(); ctx.globalAlpha = 1;
+  }
+  drawHud();
+}
+function drawHud() {
+  const x = S.x + 12, y = S.y + 12;
+  ctx.textBaseline = 'top'; ctx.textAlign = 'left'; ctx.fillStyle = '#fff';
+  ctx.font = '700 20px -apple-system,system-ui,sans-serif';
+  ctx.fillText('Level ' + lvl() + '/3', x, y);
+  ctx.font = '600 15px -apple-system,system-ui,sans-serif'; ctx.fillStyle = '#ffe5d9';
+  ctx.fillText('Cranes ' + Math.floor(Number(game.cranes) || 0) + '  ·  Moves ' + Math.floor(Number(game.moves) || 0), x, y + 26);
+  if (banner > 0) {
+    ctx.globalAlpha = Math.min(1, banner); ctx.textAlign = 'center';
+    ctx.font = '800 34px -apple-system,system-ui,sans-serif'; ctx.fillStyle = '#fff';
+    ctx.shadowColor = '#e5989b'; ctx.shadowBlur = 18;
+    ctx.fillText(bannerText, S.x + S.w / 2, S.y + S.h / 2 - 17);
+    ctx.shadowBlur = 0; ctx.globalAlpha = 1;
+  }
+}
+
+// ---------- Главный цикл ----------
+let last = 0;
+function frame(ts) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.05, (ts - last) / 1000 || 0); last = ts;
+  if (innerWidth !== W || innerHeight !== H) resize();   // поворот мог прийти без события resize
+  if (state === 'play') { update(dt); draw(); }
+}
+
+// ---------- Ввод ----------
+cv.addEventListener('pointerdown', e => {
+  if (state !== 'play' || !cards.length) return;
+  usingKeys = false;
+  const L = layout();
+  for (let i = 0; i < cards.length; i++) {
+    const r = L.rect(i);
+    if (e.clientX >= r.x && e.clientX <= r.x + L.cw && e.clientY >= r.y && e.clientY <= r.y + L.ch) { cursor = i; turn(i); return; }
+  }
+});
+addEventListener('keydown', e => {
+  const k = e.key, b = btns();
+  if (b.length) {
+    if (k === 'ArrowUp' || k === 'ArrowLeft') { sel = (sel + b.length - 1) % b.length; markSel(); e.preventDefault(); }
+    else if (k === 'ArrowDown' || k === 'ArrowRight') { sel = (sel + 1) % b.length; markSel(); e.preventDefault(); }
+    else if ((k === 'Enter' || k === ' ') && !e.repeat) { e.preventDefault(); b[sel].click(); }
+    return;
+  }
+  if (k === 'Escape' || k === 'p') { pause(); return; }
+  if (state !== 'play' || !cards.length) return;
+  const L = layout(), n = cards.length;
+  // Рамка двигается по сетке текущего положения экрана
+  const [col, row] = L.pos(cursor);
+  if (k === 'ArrowLeft') cursor = L.idx((col + L.cols - 1) % L.cols, row);
+  else if (k === 'ArrowRight') cursor = L.idx((col + 1) % L.cols, row);
+  else if (k === 'ArrowUp') cursor = L.idx(col, (row + L.rows - 1) % L.rows);
+  else if (k === 'ArrowDown') cursor = L.idx(col, (row + 1) % L.rows);
+  else if ((k === ' ' || k === 'Enter') && !e.repeat) turn(cursor);
+  else return;
+  cursor = Math.min(n - 1, cursor);
+  usingKeys = true; e.preventDefault();
+});
+addEventListener('blur', pause);
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+
+onBtn('startBtn', () => start(null));
+onBtn('contBtn', () => start(store.run));
+onBtn('resumeBtn', () => { state = 'play'; show(null); });
+onBtn('menuBtn', showMenu);
+onBtn('againBtn', () => start(null));
+onBtn('overMenuBtn', showMenu);
+onBtn('pauseBtn', pause);
+
+resize();
+showMenu();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hollow Crown</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1a0d0a; color: #fbeee0; user-select: none; -webkit-user-select: none;
+    font: 17px/1.4 -apple-system, "Segoe UI", system-ui, sans-serif; }
+  .bg { position: fixed; inset: 0; background: url(cover.jpg) center / cover no-repeat; }
+  .bg::after { content: ""; position: absolute; inset: 0; background: linear-gradient(#1a0d0a44, #1a0d0add 75%); }
+  body.fight .bg::after { background: #1a0d0acc; }
+  .screen { position: fixed; inset: 0; display: none; flex-direction: column; gap: 10px;
+    padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); }
+  .screen.on { display: flex; }
+  .center { justify-content: flex-end; align-items: center; text-align: center; padding-bottom: max(40px, env(safe-area-inset-bottom)); }
+  h1 { font: 700 42px/1.05 Georgia, serif; margin: 0 0 8px; color: #ffd37a; text-shadow: 0 2px 12px #000; }
+  h2 { font: 700 28px/1.1 Georgia, serif; margin: 0 0 8px; color: #ffd37a; text-shadow: 0 2px 10px #000; }
+  p { margin: 0 0 10px; text-shadow: 0 1px 6px #000; max-width: 520px; }
+  button { font-family: inherit; font-weight: 700; font-size: 17px; line-height: 1.15; color: #fff; background: #8e2b1ee6; border: 1px solid #ffbf7a88;
+    border-radius: 12px; min-height: 48px; min-width: 120px; padding: 10px 16px; margin: 5px; cursor: pointer; }
+  button small { display: block; font-weight: 500; font-size: 13px; opacity: .85; }
+  button:disabled { opacity: .4; }
+  button.sel, button:focus-visible { outline: 3px solid #ffd37a; outline-offset: 2px; }
+  button.alt { background: #ffffff22; }
+  #fight { justify-content: space-between; }
+  .top { display: flex; justify-content: space-between; font-weight: 700; text-shadow: 0 1px 4px #000; }
+  #arena { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 0; position: relative; }
+  #foeArt { height: min(30vh, 220px); }
+  #foeArt svg { height: 100%; width: auto; }
+  #foeArt.hit { animation: shake .3s; }
+  @keyframes shake { 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+  .name { font: 700 22px Georgia, serif; color: #ffd37a; }
+  .mood { font-size: 14px; opacity: .8; margin-bottom: 4px; }
+  .bar { width: min(80vw, 320px); height: 16px; border-radius: 8px; background: #0008; border: 1px solid #fff4; overflow: hidden; position: relative; }
+  .bar i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(#e8553d, #9b2215); transition: width .25s; }
+  .bar.me i { background: linear-gradient(#59d27a, #1f8a3f); }
+  .bar b { position: absolute; inset: 0; font-size: 12px; line-height: 16px; text-align: center; }
+  #intent { margin-top: 8px; padding: 6px 12px; border-radius: 10px; background: #000a; font-weight: 700; }
+  #panel { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  #me { display: flex; gap: 12px; font-weight: 700; font-size: 15px; flex-wrap: wrap; justify-content: center; }
+  #log { min-height: 22px; font-size: 15px; opacity: .9; text-align: center; }
+  #acts { display: flex; justify-content: center; flex-wrap: wrap; }
+  #acts button { min-width: 100px; }
+  .float { position: absolute; font: 800 30px Georgia, serif; pointer-events: none; animation: up 1s forwards; text-shadow: 0 2px 6px #000; }
+  @keyframes up { to { transform: translateY(-60px); opacity: 0; } }
+  #shop .items { display: flex; flex-wrap: wrap; justify-content: center; }
+  #shop button { min-width: 150px; }
+  @media (orientation: landscape) and (max-height: 500px) {
+    #fight { display: none; }
+    #fight.on { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr; column-gap: 16px; }
+    #fight .top { grid-column: 1 / 3; }
+    #foeArt { height: 38vh; }
+    #panel { justify-content: center; }
+    h1 { font-size: 34px; }
+    .center { padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+  }
+</style>
+</head>
+<body>
+<div class="bg"></div>
+
+<div id="title" class="screen center on">
+  <h1>Hollow Crown</h1>
+  <p>Six battles stand between you and the Hollow King. Read your enemy, guard when it hurts, strike when it's safe.</p>
+  <div><button id="btnContinue" class="alt">Continue</button><button id="btnStart">Start</button></div>
+</div>
+
+<div id="fight" class="screen">
+  <div class="top"><span id="bNum"></span><span id="gold"></span></div>
+  <div id="arena">
+    <div id="foeArt"></div>
+    <div class="name" id="foeName"></div>
+    <div class="mood" id="foeMood"></div>
+    <div class="bar"><i id="foeBar"></i><b id="foeHp"></b></div>
+    <div id="intent"></div>
+  </div>
+  <div id="panel">
+    <div id="log"></div>
+    <div class="bar me"><i id="meBar"></i><b id="meHp"></b></div>
+    <div id="me"><span id="sAtk"></span><span id="sGuard"></span><span id="sPot"></span></div>
+    <div id="acts">
+      <button data-act="attack">Attack<small id="aAtk"></small></button>
+      <button data-act="guard">Guard<small id="aGuard"></small></button>
+      <button data-act="potion">Potion<small id="aPot"></small></button>
+    </div>
+  </div>
+</div>
+
+<div id="shop" class="screen center">
+  <h2>Wandering Merchant</h2>
+  <p id="shopText"></p>
+  <p id="shopInfo"></p>
+  <div class="items">
+    <button data-buy="sword">Sharper Sword<small>+2 attack · 15 gold</small></button>
+    <button data-buy="shield">Oak Shield<small>+1 guard · 10 gold</small></button>
+    <button data-buy="potion">Potion<small>heals 12 · 8 gold</small></button>
+  </div>
+  <div><button id="btnNext">Next battle</button></div>
+</div>
+
+<div id="lost" class="screen center">
+  <h2>You fall...</h2>
+  <p id="lostText"></p>
+  <div><button id="btnRetry">Back to the merchant</button></div>
+</div>
+
+<div id="end" class="screen center">
+  <h2>The Crown Is Yours</h2>
+  <p id="endText"></p>
+  <p id="endBest"></p>
+  <div><button id="btnAgain">Play again</button></div>
+</div>
+
+<script>
+// Hollow Crown — мини-RPG: 6 пошаговых боёв, лавка между ними. Числа героя — только в window.game.
+const KEY = 'arcade-hollow-crown';
+const $ = id => document.getElementById(id);
+
+// Враги рисуются SVG: тело, глаза, корона у короля
+function beast(body, eye, extra) {
+  return `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">${body}
+    <circle cx="80" cy="90" r="9" fill="${eye}"/><circle cx="120" cy="90" r="9" fill="${eye}"/>${extra || ''}</svg>`;
+}
+// Ход врага: dmg — удар, block — защита, heal — лечение, drain — удар с лечением
+const FOES = [
+  { name: 'Rat Squire', hp: 14, gold: 12, mood: 'Nervous and bitey.',
+    moves: [{ n: 'Bite', dmg: 4 }, { n: 'Bite', dmg: 4 }, { n: 'Hide behind a barrel', block: 3 }],
+    svg: beast('<ellipse cx="100" cy="120" rx="60" ry="55" fill="#8a7a6e"/><circle cx="55" cy="60" r="22" fill="#a8968a"/><circle cx="145" cy="60" r="22" fill="#a8968a"/><path d="M90 115 l10 14 l10 -14Z" fill="#f2b5b5"/>', '#ff4a3a') },
+  { name: 'Rust Knight', hp: 22, gold: 15, mood: 'Slow, but hits like a falling door.',
+    moves: [{ n: 'Slash', dmg: 4 }, { n: 'Raise sword', block: 2 }, { n: 'Heavy Swing', dmg: 9 }],
+    svg: beast('<rect x="45" y="40" width="110" height="140" rx="30" fill="#8c5a38"/><rect x="45" y="80" width="110" height="22" fill="#2b1a12"/><rect x="160" y="20" width="10" height="150" fill="#b58a5a"/>', '#ffcf6b') },
+  { name: 'Bog Witch', hp: 20, gold: 15, mood: 'Patient. Brews when hurt.',
+    moves: [{ n: 'Hex', dmg: 5 }, { n: 'Brew', heal: 6 }, { n: 'Hex', dmg: 5 }],
+    svg: beast('<path d="M40 190 Q100 40 160 190Z" fill="#3e5a32"/><path d="M50 70 L100 0 L150 70Z" fill="#26331f"/><circle cx="100" cy="95" r="42" fill="#8fb06c"/>', '#d8ff5a') },
+  { name: 'Gargoyle', hp: 26, gold: 18, mood: 'Turns to stone, then claws twice.',
+    moves: [{ n: 'Stone Skin', block: 5 }, { n: 'Claw', dmg: 6 }, { n: 'Claw', dmg: 6 }],
+    svg: beast('<path d="M10 70 L60 100 L40 150Z M190 70 L140 100 L160 150Z" fill="#5d5f66"/><rect x="55" y="50" width="90" height="130" rx="20" fill="#7c7f88"/><path d="M60 50 L70 20 L85 50Z M115 50 L130 20 L140 50Z" fill="#5d5f66"/>', '#ffa13a') },
+  { name: 'Wraith', hp: 26, gold: 20, mood: 'Feeds on fear. Its wail cuts deep.',
+    moves: [{ n: 'Drain', dmg: 5, drain: 3 }, { n: 'Wail', dmg: 9 }, { n: 'Drain', dmg: 5, drain: 3 }],
+    svg: beast('<path d="M40 190 Q50 40 100 40 Q150 40 160 190 L140 170 L120 190 L100 170 L80 190 L60 170Z" fill="#9fb4d8" opacity=".85"/>', '#1b2440') },
+  { name: 'The Hollow King', hp: 56, gold: 0, mood: 'Every third blow shakes the hall. Guard it.',
+    moves: [{ n: 'Royal Strike', dmg: 7 }, { n: 'Gathering darkness...', charge: 1 }, { n: 'Crown Crash', dmg: 15 }, { n: 'Royal Strike', dmg: 7 }],
+    svg: beast('<rect x="50" y="60" width="100" height="130" rx="18" fill="#3a2a2a"/><circle cx="100" cy="90" r="40" fill="#1c1414"/><path d="M58 52 L70 10 L85 40 L100 5 L115 40 L130 10 L142 52Z" fill="#d8a73a"/><circle cx="100" cy="30" r="6" fill="#c0262b"/>', '#ff3b2f') },
+];
+
+const FRESH = { hp: 30, maxHp: 30, attack: 5, guard: 2, gold: 20, potions: 1, battle: 1 };
+window.game = { ...FRESH };
+let store = load();
+let foe = null, turn = 0, busy = false, guarding = false, turns = 0, snap = null, sel = 0, inBattle = 0;
+
+function load() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} }
+function screen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
+  document.body.classList.toggle('fight', id !== 'title');
+  sel = 0; mark();
+}
+const num = k => +window.game[k] || 0;
+
+// Начать бой номер game.battle; снимок нужен, чтобы при поражении вернуться к началу боя
+function startBattle() {
+  const g = window.game;
+  g.battle = Math.max(1, Math.min(FOES.length, num('battle')));
+  inBattle = g.battle;
+  const f = FOES[g.battle - 1];
+  foe = { ...f, cur: f.hp, block: 0 };
+  turn = 0; busy = false; guarding = false;
+  snap = { ...g };
+  store.save = { game: { ...g }, turns }; save();
+  $('foeArt').innerHTML = f.svg;
+  $('foeName').textContent = f.name;
+  $('foeMood').textContent = f.mood;
+  $('log').textContent = g.battle === FOES.length ? 'The throne room is silent. Then the crown turns toward you.' : `A ${f.name} blocks the road.`;
+  screen('fight');
+  render();
+}
+
+const bare = n => n.replace(/^The /, '');   // «The Hollow King» внутри фразы — без второго The
+const intent = () => foe.moves[turn % foe.moves.length];
+function intentText(m) {
+  if (m.dmg) return `⚔ ${m.n}: ${m.dmg} damage` + (m.drain ? `, heals ${m.drain}` : '');
+  if (m.block) return `🛡 ${m.n}: blocks ${m.block}`;
+  if (m.heal) return `✚ ${m.n}: heals ${m.heal}`;
+  return `… ${m.n}`;
+}
+
+// Интерфейс перечитывает числа из window.game каждый раз
+function render() {
+  const g = window.game;
+  $('bNum').textContent = `Battle ${num('battle')} / ${FOES.length}`;
+  $('gold').textContent = `● ${num('gold')} gold`;
+  if (!foe) return;
+  const hp = Math.max(0, num('hp')), max = Math.max(1, num('maxHp'));
+  $('meBar').style.width = Math.min(100, hp / max * 100) + '%';
+  $('meHp').textContent = `You ${hp} / ${max}`;
+  $('foeBar').style.width = Math.max(0, foe.cur / foe.hp * 100) + '%';
+  $('foeHp').textContent = `${Math.max(0, foe.cur)} / ${foe.hp}` + (foe.block ? ` · 🛡${foe.block}` : '');
+  $('intent').textContent = 'Next: ' + intentText(intent());
+  $('sAtk').textContent = `⚔ ${num('attack')}`;
+  $('sGuard').textContent = `🛡 ${num('guard')}`;
+  $('sPot').textContent = `✚ ${num('potions')} potions`;
+  $('aAtk').textContent = `deal ~${num('attack')}`;
+  $('aGuard').textContent = `block ${num('guard') * 2 + 2}`;
+  $('aPot').textContent = `+12 HP (${num('potions')})`;
+  document.querySelectorAll('#acts button').forEach(b => b.disabled = busy || (b.dataset.act === 'potion' && num('potions') < 1));
+}
+
+// Всплывающее число над целью
+function pop(text, color, onFoe) {
+  const el = document.createElement('div');
+  el.className = 'float'; el.textContent = text; el.style.color = color;
+  const box = (onFoe ? $('foeArt') : $('meBar')).getBoundingClientRect();
+  el.style.left = box.left + box.width / 2 - 20 + 'px'; el.style.top = box.top + (onFoe ? box.height / 3 : -30) + 'px';
+  document.body.appendChild(el); setTimeout(() => el.remove(), 1000);
+}
+
+const wait = ms => new Promise(r => { const t0 = Date.now(); const tick = () => document.hidden || Date.now() - t0 < ms ? setTimeout(tick, 50) : r(); tick(); });
+
+async function act(a) {
+  if (busy || !foe) return;
+  const g = window.game;
+  if (a === 'potion' && num('potions') < 1) return;
+  busy = true; turns++; guarding = false;
+  if (a === 'attack') {
+    const dmg = Math.max(0, num('attack') + (Math.random() < .5 ? 0 : 1) - foe.block);
+    foe.cur -= dmg; foe.block = 0;
+    pop('-' + dmg, '#ffd37a', true);
+    $('foeArt').classList.remove('hit'); void $('foeArt').offsetWidth; $('foeArt').classList.add('hit');
+    $('log').textContent = dmg ? `You hit the ${bare(foe.name)} for ${dmg}.` : 'Your blow bounces off.';
+  } else if (a === 'guard') {
+    guarding = true;
+    $('log').textContent = 'You raise your shield.';
+  } else {
+    g.potions = num('potions') - 1;
+    const heal = Math.min(12, num('maxHp') - num('hp'));
+    g.hp = num('hp') + heal;
+    pop('+' + heal, '#7dff9a', false);
+    $('log').textContent = 'You drink a potion.';
+  }
+  render();
+  if (foe.cur <= 0) { await wait(600); win(); return; }
+  await wait(650);
+  enemyTurn();
+  render();
+  if (num('hp') <= 0) { await wait(600); lose(); return; }
+  busy = false; render();
+}
+
+// Ход врага — ровно то, что было объявлено в «Next»
+function enemyTurn() {
+  const g = window.game, m = intent();
+  turn++;
+  if (m.dmg) {
+    const dmg = Math.max(0, m.dmg - (guarding ? num('guard') * 2 + 2 : 0));
+    g.hp = num('hp') - dmg;
+    pop(dmg ? '-' + dmg : 'Blocked!', dmg ? '#ff6b57' : '#cfe3ff', false);
+    if (m.drain) foe.cur = Math.min(foe.hp, foe.cur + m.drain);
+    $('log').textContent = `${foe.name}: ${m.n}! ` + (dmg ? `You take ${dmg}.` : 'Your shield holds.');
+  } else if (m.block) { foe.block = m.block; $('log').textContent = `${foe.name} braces itself.`; }
+  else if (m.heal) { foe.cur = Math.min(foe.hp, foe.cur + m.heal); pop('+' + m.heal, '#7dff9a', true); $('log').textContent = `${foe.name} heals.`; }
+  else $('log').textContent = 'The air grows heavy. Something big is coming.';
+}
+
+function win() {
+  const g = window.game;
+  foe = null;
+  if (num('battle') >= FOES.length) { finish(); return; }
+  g.gold = num('gold') + FOES[num('battle') - 1].gold;
+  g.hp = Math.min(num('maxHp'), num('hp') + 8);
+  g.battle = num('battle') + 1;
+  store.save = { game: { ...g }, turns }; save();
+  $('shopText').textContent = `Victory! +${FOES[g.battle - 2].gold} gold, +8 HP on the road. Next: ${FOES[g.battle - 1].name}.`;
+  screen('shop'); shopRender();
+}
+
+const PRICE = { sword: 15, shield: 10, potion: 8 };
+function buy(k) {
+  const g = window.game;
+  if (num('gold') < PRICE[k]) return;
+  g.gold = num('gold') - PRICE[k];
+  if (k === 'sword') g.attack = num('attack') + 2;
+  if (k === 'shield') g.guard = num('guard') + 1;
+  if (k === 'potion') g.potions = num('potions') + 1;
+  shopRender();
+}
+function shopRender() {
+  document.querySelectorAll('[data-buy]').forEach(b => b.disabled = num('gold') < PRICE[b.dataset.buy]);
+  $('shopInfo').textContent = `You have ${num('gold')} gold · ⚔ ${num('attack')} · 🛡 ${num('guard')} · ✚ ${num('potions')} · HP ${num('hp')}/${num('maxHp')}`;
+}
+
+// После поражения — к торговцу и с монетами: пришедший к королю без мечей иначе не победил бы никогда
+const PITY = 15;
+function lose() {
+  foe = null;
+  snap = { ...snap, hp: snap.maxHp, gold: (+snap.gold || 0) + PITY };
+  store.save = { game: { ...snap }, turns }; save();
+  $('lostText').textContent = `The ${bare(FOES[num('battle') - 1].name)} was too much this time. Watch its next move and guard the big hits. You rise again, fully healed, with ${PITY} gold from a passing stranger.`;
+  screen('lost');
+}
+
+function finish() {
+  store.best = store.best ? Math.min(store.best, turns) : turns;
+  delete store.save; save();
+  $('endText').textContent = `The Hollow King falls and the cracked crown goes quiet. You won in ${turns} turns.`;
+  $('endBest').textContent = `Best: ${store.best} turns`;
+  screen('end');
+}
+
+// Числа могли поменять снаружи — перерисовать; сменили номер боя — начать тот бой
+setInterval(() => {
+  if ($('fight').classList.contains('on')) {
+    if (num('battle') !== inBattle && !busy) startBattle(); else render();
+  } else if ($('shop').classList.contains('on')) shopRender();
+}, 250);
+
+document.querySelectorAll('#acts button').forEach(b => b.onclick = () => act(b.dataset.act));
+document.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => buy(b.dataset.buy));
+$('btnStart').onclick = () => { window.game = { ...FRESH }; turns = 0; startBattle(); };
+$('btnContinue').onclick = () => { window.game = { ...FRESH, ...store.save.game }; turns = store.save.turns || 0; startBattle(); };
+$('btnNext').onclick = startBattle;
+$('btnRetry').onclick = () => {
+  window.game = { ...snap };
+  $('shopText').textContent = `Back on your feet. Next: ${FOES[num('battle') - 1].name}.`;
+  screen('shop'); shopRender();
+};
+$('btnAgain').onclick = () => { screen('title'); titleButtons(); };
+function titleButtons() { $('btnContinue').style.display = store.save ? '' : 'none'; sel = store.save ? 0 : 1; mark(); }
+
+// Клавиатура и экранный геймпад: стрелки — выбрать кнопку, пробел/Enter — нажать
+const visible = () => [...document.querySelectorAll('.screen.on button')].filter(b => b.offsetParent && !b.disabled);
+function mark() { const v = visible(); document.querySelectorAll('button').forEach(b => b.classList.toggle('sel', b === v[Math.min(sel, v.length - 1)])); }
+document.addEventListener('keydown', e => {
+  const k = e.key, v = visible();
+  if (k === ' ' || k === 'Enter' || k.startsWith('Arrow')) e.preventDefault();
+  if (!v.length) return;
+  if (k === 'ArrowRight' || k === 'ArrowDown') sel = (Math.min(sel, v.length - 1) + 1) % v.length;
+  else if (k === 'ArrowLeft' || k === 'ArrowUp') sel = (Math.min(sel, v.length - 1) + v.length - 1) % v.length;
+  else if (k === ' ' || k === 'Enter') { v[Math.min(sel, v.length - 1)].click(); }
+  mark();
+});
+document.addEventListener('click', () => setTimeout(mark));
+setInterval(mark, 300);
+
+titleButtons();
+</script>
+</body>
+</html>

@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2a1640">
+<title>Sky Pirates of Veyra</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#2a1640;color:#fff6e8;font:16px/1.4 -apple-system,system-ui,"Helvetica Neue",Arial,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#safe{position:fixed;top:env(safe-area-inset-top);right:env(safe-area-inset-right);bottom:env(safe-area-inset-bottom);left:env(safe-area-inset-left);pointer-events:none}
+.screen{position:fixed;inset:0;display:none;align-items:center;justify-content:center;text-align:center;background:rgba(24,10,34,.74);padding:calc(env(safe-area-inset-top) + 12px) calc(env(safe-area-inset-right) + 12px) calc(env(safe-area-inset-bottom) + 12px) calc(env(safe-area-inset-left) + 12px)}
+.screen.on{display:flex}
+#menu{background:#2a1640 url(cover.jpg) center/cover no-repeat}
+.card{display:flex;flex-direction:column;align-items:center;gap:10px;max-width:460px;max-height:100%;overflow:auto;padding:18px 22px;border-radius:24px;background:rgba(30,12,40,.66);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+h1{font-size:clamp(30px,8vmin,52px);line-height:1.05;color:#fff;text-shadow:0 0 16px #ffb347,0 0 34px #ff5e3a}
+h2{font-size:28px;color:#fff;text-shadow:0 0 14px #ffb347}
+p{color:#ffe3c2;max-width:380px}
+.big{font-size:22px;color:#fff}
+button{min-width:210px;min-height:48px;padding:10px 24px;border-radius:24px;border:2px solid #ffb347;background:rgba(255,179,71,.16);color:#fff;font-family:inherit;font-size:18px;font-weight:600;cursor:pointer}
+button.sel{background:#e8892c;border-color:#fff;box-shadow:0 0 18px #ffb347}
+button:disabled{opacity:.4}
+#shop .row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+#pauseBtn{position:fixed;top:calc(env(safe-area-inset-top) + 6px);right:calc(env(safe-area-inset-right) + 6px);width:44px;height:44px;min-width:0;min-height:0;padding:0;border-radius:22px;font-size:16px;display:none;background:rgba(30,12,40,.5);border-color:rgba(255,255,255,.4)}
+@media (max-height:440px){.card{gap:6px;padding:12px 20px}h1{font-size:32px}h2{font-size:24px}.card p{font-size:14px}}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="safe"></div>
+<button id="pauseBtn" aria-label="Pause">❚❚</button>
+<div class="screen on" id="menu"><div class="card">
+  <h1>Sky Pirates of Veyra</h1>
+  <p>Pirate airships are raiding the floating isles. Hold the line for three waves, spend your gold between fights, then take down their flagship.</p>
+  <button id="startBtn">Start</button>
+  <button id="contBtn">Continue</button>
+  <p id="menuBest"></p>
+  <p style="font-size:13px;opacity:.8">Touch: your ship follows your finger up and down. Keys: arrows. Cannons fire on their own.</p>
+</div></div>
+<div class="screen" id="shop"><div class="card">
+  <h2 id="shopTitle">Harbor</h2>
+  <p id="shopInfo"></p>
+  <button id="sailBtn">Set sail</button>
+  <div class="row">
+    <button id="buyCannon"></button>
+    <button id="buyHull"></button>
+    <button id="buyRepair"></button>
+  </div>
+</div></div>
+<div class="screen" id="pause"><div class="card">
+  <h2>Paused</h2>
+  <button id="resumeBtn">Resume</button>
+  <button id="menuBtn">Menu</button>
+</div></div>
+<div class="screen" id="over"><div class="card">
+  <h2 id="overTitle"></h2>
+  <p class="big" id="overScore"></p>
+  <p id="overBest"></p>
+  <button id="againBtn">Play again</button>
+  <button id="overMenuBtn">Menu</button>
+</div></div>
+<script>
+// ---------- Сохранение: рекорд и незаконченная партия в localStorage ----------
+const KEY = 'arcade-sky-pirates';
+function loadSave() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
+function writeSave() { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} }
+let store = loadSave();
+
+// Всё состояние партии — здесь; интерфейс каждый кадр читает числа отсюда. wave 4 — флагман
+var game = { gold: 0, hull: 3, cannons: 1, wave: 1, best: store.best || 0 };
+
+const PRICE = { cannon: 15, hull: 12, repair: 6 };
+const SHIP_X = 0.2;            // где по горизонтали держится наш корабль, в единицах
+let state = 'menu';            // menu | play | shop | pause | over
+let ship, foes, shots, balls, coins, puffs, clouds = [];
+let hullMax = 3, earned = 0, winPending = 0, toSpawn = 0, spawnT = 0, fireT = 0, inv = 0, banner = 0, bannerText = '', clearT = 0, tt = 0, boss = null;
+const keys = {}, ptr = { on: false, y: 0.5 };
+
+// ---------- Холст, чёткость и безопасная зона ----------
+const $ = id => document.getElementById(id);
+const cv = $('cv'), ctx = cv.getContext('2d'), safeEl = $('safe');
+let W = 0, H = 0, S = { x: 0, y: 0, w: 1, h: 1 }, K = 1, top0 = 0, VW = 2;
+function resize() {
+  W = innerWidth; H = innerHeight;
+  const dpr = Math.min(2, devicePixelRatio || 1);
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const r = safeEl.getBoundingClientRect();
+  S = { x: r.left, y: r.top, w: Math.max(1, r.width), h: Math.max(1, r.height) };
+  // Небо боя — полоса высотой K (1 единица); в портрете уже экрана
+  K = Math.min(S.h - 64, S.w / 1.1);
+  top0 = S.y + 64 + (S.h - 64 - K) / 2;
+  VW = S.w / K;
+  if (state !== 'play' && ship) draw();
+}
+addEventListener('resize', resize);
+
+// ---------- Экраны и выбор кнопок клавишами ----------
+let sel = 0;
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
+  $('pauseBtn').style.display = id ? 'none' : 'block';
+  sel = 0; markSel();
+}
+function btns() {
+  const s = document.querySelector('.screen.on');
+  return s ? [...s.querySelectorAll('button')].filter(b => b.style.display !== 'none' && !b.disabled) : [];
+}
+function markSel() {
+  document.querySelectorAll('.screen button').forEach(b => b.classList.remove('sel'));
+  const b = btns(); if (b.length) b[Math.min(sel, b.length - 1)].classList.add('sel');
+}
+function onBtn(id, fn) { $(id).addEventListener('click', e => { e.currentTarget.blur(); fn(); }); }
+function showMenu() {
+  state = 'menu';
+  $('contBtn').style.display = store.run ? '' : 'none';
+  $('menuBest').textContent = game.best > 0 ? 'Best haul: ' + game.best + ' gold' : '';
+  show('menu');
+}
+
+// ---------- Партия ----------
+const num = v => Math.max(0, Math.floor(Number(v) || 0));
+function newSky() {
+  ship = { y: 0.5, vy: 0, bob: 0 };
+  foes = []; shots = []; balls = []; coins = []; puffs = [];
+  clouds = []; for (let i = 0; i < 9; i++) clouds.push({ x: Math.random() * 3, y: Math.random(), s: 0.3 + Math.random() * 0.7 });
+  inv = 1.5; winPending = 0; ptr.on = false;
+}
+function startWave() {
+  const w = num(game.wave);
+  boss = null; clearT = 0;
+  if (w >= 4) {
+    // Флагман: большой корабль с запасом прочности
+    boss = { x: VW + 0.4, y: 0.5, hp: 80, max: 80, t: 0, fire: 2, flash: 0 };
+    toSpawn = 0; bannerText = 'The Flagship!';
+  } else { toSpawn = 8 + w * 4; spawnT = 1.5; bannerText = 'Wave ' + w + ' of 3'; }
+  banner = 2.5;
+  state = 'play'; show(null);
+}
+function start(run) {
+  if (run) { Object.assign(game, { gold: run.gold, hull: run.hull, cannons: run.cannons, wave: run.wave }); hullMax = run.hullMax; earned = run.earned; }
+  else { Object.assign(game, { gold: 0, hull: 3, cannons: 1, wave: 1 }); hullMax = 3; earned = 0; }
+  newSky(); startWave();
+}
+function snapshot() { return { gold: game.gold, hull: game.hull, cannons: game.cannons, wave: game.wave, hullMax, earned }; }
+function pause() {
+  if (state !== 'play') return;
+  state = 'pause'; store.run = snapshot(); writeSave(); show('pause');
+}
+function end(win) {
+  state = 'over';
+  const score = num(earned), isBest = score > (store.best || 0);
+  if (isBest) store.best = score;
+  game.best = Math.max(num(game.best), score);
+  store.run = null; writeSave();
+  $('overTitle').textContent = win ? 'Veyra is saved!' : 'Shot down in ' + (num(game.wave) >= 4 ? 'the flagship fight' : 'wave ' + num(game.wave));
+  $('overScore').textContent = 'Treasure: ' + score + ' gold';
+  $('overBest').textContent = isBest ? 'New best!' : 'Best: ' + game.best;
+  show('over');
+}
+
+// ---------- Лавка между волнами ----------
+function openShop() {
+  state = 'shop';
+  game.wave = num(game.wave) + 1;
+  store.run = snapshot(); writeSave();
+  $('shopTitle').textContent = game.wave >= 4 ? 'Last harbor before the flagship' : 'Harbor — wave ' + (game.wave - 1) + ' cleared';
+  refreshShop(); show('shop');
+}
+function refreshShop() {
+  const g = num(game.gold);
+  $('shopInfo').textContent = 'Gold: ' + g + '  ·  Hull: ' + num(game.hull) + '/' + hullMax + '  ·  Cannons: ' + num(game.cannons);
+  $('buyCannon').textContent = '+1 cannon · ' + PRICE.cannon;
+  $('buyHull').textContent = '+1 hull · ' + PRICE.hull;
+  $('buyRepair').textContent = 'Repair · ' + PRICE.repair;
+  $('buyCannon').disabled = g < PRICE.cannon || num(game.cannons) >= 5;
+  $('buyHull').disabled = g < PRICE.hull;
+  $('buyRepair').disabled = g < PRICE.repair || num(game.hull) >= hullMax;
+  markSel();
+}
+function buy(what) {
+  if (num(game.gold) < PRICE[what]) return;
+  game.gold = num(game.gold) - PRICE[what];
+  if (what === 'cannon') game.cannons = num(game.cannons) + 1;
+  if (what === 'hull') { hullMax += 1; game.hull = num(game.hull) + 1; }
+  if (what === 'repair') game.hull = hullMax;
+  store.run = snapshot(); writeSave();
+  refreshShop();
+}
+
+// ---------- Ход боя ----------
+function spawnFoe() {
+  const w = num(game.wave), gunner = Math.random() < 0.1 + w * 0.13;
+  foes.push({ x: VW + 0.15, y: 0.12 + Math.random() * 0.76, ph: Math.random() * 6, hp: gunner ? 2 + w : 1 + w, gunner, v: 0.22 + w * 0.05 + Math.random() * 0.08, fire: 1 + Math.random() * 2, flash: 0 });
+}
+function hurtShip() {
+  if (inv > 0) return;
+  game.hull = num(game.hull) - 1; inv = 1.3;
+  for (let i = 0; i < 8; i++) puffs.push({ x: SHIP_X, y: ship.y, vx: (Math.random() - .5) * 0.5, vy: (Math.random() - .5) * 0.5, r: 0.02, life: 0.6, c: '255,120,60' });
+}
+function dropCoins(x, y, n) { for (let i = 0; i < n; i++) coins.push({ x, y, vx: -0.1 - Math.random() * 0.2, vy: (Math.random() - .5) * 0.4 }); }
+function boom(x, y, big) { for (let i = 0; i < (big ? 30 : 10); i++) { const a = Math.random() * 6.3, s = Math.random() * (big ? 0.8 : 0.4); puffs.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, r: 0.015 + Math.random() * 0.03, life: 0.5 + Math.random() * 0.5, c: Math.random() < .5 ? '255,200,90' : '200,190,210' }); } }
+
+function update(dt) {
+  tt += dt; inv -= dt; banner -= dt;
+  // Корабль: стрелки или палец (только вверх-вниз)
+  const ky = (keys.ArrowDown ? 1 : 0) - (keys.ArrowUp ? 1 : 0);
+  let tv = 0;
+  if (ky) { tv = ky * 0.85; ptr.on = false; }
+  else if (ptr.on) tv = Math.max(-0.85, Math.min(0.85, (ptr.y - ship.y) * 7));
+  ship.vy += (tv - ship.vy) * Math.min(1, dt * 10);
+  ship.y = Math.max(0.07, Math.min(0.93, ship.y + ship.vy * dt));
+  ship.bob += dt * 2;
+  // Пушки стреляют сами; каждая — свой ствол веером
+  fireT -= dt;
+  if (fireT <= 0) {
+    fireT = 0.32;
+    const n = Math.max(1, Math.min(5, num(game.cannons)));
+    for (let i = 0; i < n; i++) { const a = (i - (n - 1) / 2) * 0.09; shots.push({ x: SHIP_X + 0.08, y: ship.y + 0.01, vx: Math.cos(a) * 1.3, vy: Math.sin(a) * 1.3 }); }
+  }
+  // Волна: выпускаем дирижабли по одному
+  if (toSpawn > 0) { spawnT -= dt; if (spawnT <= 0) { spawnFoe(); toSpawn--; spawnT = Math.max(0.9, 2.6 - num(game.wave) * 0.4) * (0.6 + Math.random() * 0.8); } }
+  for (let i = foes.length - 1; i >= 0; i--) {
+    const f = foes[i];
+    f.x -= f.v * dt; f.ph += dt * 1.5; f.y += Math.sin(f.ph) * 0.08 * dt; f.flash -= dt;
+    if (f.gunner) { f.fire -= dt; if (f.fire <= 0 && f.x < VW) { f.fire = 3.1 - num(game.wave) * 0.35; aimBall(f.x - 0.06, f.y, 0.5); } }
+    if (Math.hypot(f.x - SHIP_X, f.y - ship.y) < 0.075) { hurtShip(); f.hp = 0; }
+    if (f.hp <= 0) { boom(f.x, f.y); dropCoins(f.x, f.y, f.gunner ? 3 : 2); foes.splice(i, 1); }
+    else if (f.x < -0.2) foes.splice(i, 1);
+  }
+  if (boss) updateBoss(dt);
+  // Наши ядра
+  for (let i = shots.length - 1; i >= 0; i--) {
+    const s = shots[i];
+    s.x += s.vx * dt; s.y += s.vy * dt;
+    let gone = s.x > VW + 0.1 || s.y < -0.1 || s.y > 1.1;
+    for (const f of foes) if (!gone && Math.hypot(f.x - s.x, (f.y - s.y) * 1.4) < 0.07) { f.hp -= 1; f.flash = 0.1; gone = true; }
+    if (!gone && boss && boss.x < VW && Math.abs(s.x - boss.x) < 0.2 && Math.abs(s.y - boss.y) < 0.16) { boss.hp -= 1; boss.flash = 0.08; gone = true; }
+    if (gone) shots.splice(i, 1);
+  }
+  // Ядра пиратов
+  for (let i = balls.length - 1; i >= 0; i--) {
+    const b = balls[i];
+    b.x += b.vx * dt; b.y += b.vy * dt;
+    if (Math.hypot(b.x - SHIP_X, b.y - ship.y) < 0.045) { hurtShip(); balls.splice(i, 1); }
+    else if (b.x < -0.1 || b.y < -0.1 || b.y > 1.1 || b.x > VW + 0.5) balls.splice(i, 1);
+  }
+  // Монеты: летят к кораблю, если близко
+  for (let i = coins.length - 1; i >= 0; i--) {
+    const c = coins[i], dx = SHIP_X - c.x, dy = ship.y - c.y, d = Math.hypot(dx, dy);
+    if (d < 0.3) { c.vx += dx / d * 3 * dt; c.vy += dy / d * 3 * dt; }
+    c.vy *= Math.pow(0.4, dt); c.x += c.vx * dt; c.y += c.vy * dt;
+    if (d < 0.06) { game.gold = num(game.gold) + 1; earned += 1; coins.splice(i, 1); }
+    else if (c.x < -0.1) coins.splice(i, 1);
+  }
+  for (let i = puffs.length - 1; i >= 0; i--) { const p = puffs[i]; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; if (p.life <= 0) puffs.splice(i, 1); }
+  for (const c of clouds) { c.x -= dt * 0.08 * c.s; if (c.x < -0.6) { c.x = VW + 0.5; c.y = Math.random(); } }
+
+  if (num(game.hull) <= 0) { end(false); return; }
+  // Флагман сбит — пара секунд собрать добычу, и победа
+  if (winPending > 0) { winPending -= dt; if (winPending <= 0) end(true); return; }
+  // Волна кончилась — пауза на добор монет, потом лавка
+  if (!boss && num(game.wave) < 4 && toSpawn <= 0 && foes.length === 0) {
+    if (clearT === 0) { bannerText = 'Wave cleared!'; banner = 1.8; }
+    clearT += dt;
+    if (clearT > 1.8) openShop();
+  }
+}
+function aimBall(x, y, speed) {
+  const dx = SHIP_X - x, dy = ship.y - y, d = Math.hypot(dx, dy) || 1;
+  balls.push({ x, y, vx: dx / d * speed, vy: dy / d * speed });
+}
+function updateBoss(dt) {
+  const b = boss;
+  b.t += dt; b.flash -= dt;
+  const home = VW - 0.35;
+  if (b.x > home) b.x -= 0.25 * dt;
+  b.y = 0.5 + Math.sin(b.t * 0.7) * 0.28;
+  b.fire -= dt;
+  if (b.fire <= 0 && b.x < VW) {
+    // Залпы по очереди: веер, прицельная тройка, сопровождение дирижаблей
+    const kind = Math.floor(b.t / 6) % 3;
+    if (kind === 0) { for (let i = -2; i <= 2; i++) balls.push({ x: b.x - 0.18, y: b.y, vx: -0.5, vy: i * 0.14 }); b.fire = 1.6; }
+    else if (kind === 1) { aimBall(b.x - 0.18, b.y - 0.06, 0.7); aimBall(b.x - 0.18, b.y + 0.06, 0.7); b.fire = 0.9; }
+    else { if (foes.length < 3) spawnFoe(); aimBall(b.x - 0.18, b.y, 0.6); b.fire = 1.4; }
+  }
+  if (b.hp <= 0) {
+    boom(b.x, b.y, true); boom(b.x - 0.1, b.y + 0.05, true);
+    dropCoins(b.x, b.y, 20); boss = null;
+    for (const f of foes) { boom(f.x, f.y); } foes = []; balls = [];
+    bannerText = 'Flagship down!'; banner = 3;
+    winPending = 2.5;
+  }
+}
+
+// ---------- Рисование ----------
+const X = x => S.x + x * K;
+const Y = y => top0 + y * K;
+function draw() {
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#3a1d5c'); g.addColorStop(0.55, '#c25b5b'); g.addColorStop(1, '#f2a65a');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  // Парящие острова вдали
+  ctx.fillStyle = 'rgba(70,40,90,.55)';
+  for (let i = 0; i < 4; i++) {
+    const x = ((i * 0.9 - tt * 0.02) % 3.6 + 3.6) % 3.6 - 0.4, y = 0.25 + (i % 2) * 0.4;
+    ctx.beginPath(); ctx.ellipse(X(x), Y(y), 0.16 * K, 0.035 * K, 0, 0, Math.PI); ctx.lineTo(X(x - 0.16), Y(y));
+    ctx.moveTo(X(x - 0.14), Y(y)); ctx.lineTo(X(x), Y(y + 0.13)); ctx.lineTo(X(x + 0.14), Y(y)); ctx.fill();
+  }
+  ctx.fillStyle = 'rgba(255,235,220,.35)';
+  for (const c of clouds) { const r = 0.06 * K * c.s + 10; ctx.beginPath(); ctx.arc(X(c.x), Y(c.y), r, 0, 7); ctx.arc(X(c.x) + r, Y(c.y) + r * 0.2, r * 0.8, 0, 7); ctx.arc(X(c.x) - r, Y(c.y) + r * 0.3, r * 0.7, 0, 7); ctx.fill(); }
+  // Облачные гряды — верх и низ неба боя (видны в портрете)
+  ctx.fillStyle = 'rgba(255,235,220,.22)';
+  ctx.fillRect(0, 0, W, Y(-0.02)); ctx.fillRect(0, Y(1.02), W, H);
+  ctx.fillStyle = 'rgba(255,235,220,.35)';
+  for (let px = -20; px < W + 40; px += 34) {
+    const o = ((tt * 12) % 34);
+    ctx.beginPath(); ctx.arc(px - o, Y(-0.02), 20, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(px - o + 17, Y(1.02), 20, 0, 7); ctx.fill();
+  }
+  if (!ship) return;
+  for (const c of coins) { ctx.fillStyle = '#ffd34d'; ctx.strokeStyle = '#a8741a'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(X(c.x), Y(c.y), 0.016 * K * Math.abs(Math.cos(tt * 5 + c.x * 9)) + 1, 0.016 * K, 0, 0, 7); ctx.fill(); ctx.stroke(); }
+  for (const f of foes) drawBlimp(X(f.x), Y(f.y + 0), f.gunner, f.flash > 0, 1);
+  if (boss) drawBoss();
+  ctx.fillStyle = '#2a2230';
+  for (const b of balls) { ctx.beginPath(); ctx.arc(X(b.x), Y(b.y), 0.017 * K, 0, 7); ctx.fill(); }
+  ctx.fillStyle = '#fff2b0';
+  for (const s of shots) { ctx.beginPath(); ctx.arc(X(s.x), Y(s.y), 0.011 * K, 0, 7); ctx.fill(); }
+  drawShip(X(SHIP_X), Y(ship.y + Math.sin(ship.bob) * 0.006));
+  for (const p of puffs) { ctx.fillStyle = `rgba(${p.c},${Math.max(0, p.life)})`; ctx.beginPath(); ctx.arc(X(p.x), Y(p.y), p.r * K, 0, 7); ctx.fill(); }
+  drawHud();
+}
+function drawShip(px, py) {
+  const k = K / 320;
+  if (inv > 0 && Math.floor(inv * 10) % 2 === 0) ctx.globalAlpha = 0.45;
+  ctx.save(); ctx.translate(px, py); ctx.scale(k, k);
+  // Баллон
+  ctx.fillStyle = '#e9e1cf'; ctx.beginPath(); ctx.ellipse(0, -26, 34, 14, 0, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#b8a88a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-34, -26); ctx.lineTo(34, -26); ctx.stroke();
+  ctx.strokeStyle = '#6b4a2a'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-18, -14); ctx.lineTo(-14, 0); ctx.moveTo(18, -14); ctx.lineTo(14, 0); ctx.stroke();
+  // Корпус
+  ctx.fillStyle = '#8a5a32'; ctx.beginPath(); ctx.moveTo(-28, 0); ctx.lineTo(30, 0); ctx.lineTo(20, 12); ctx.lineTo(-22, 12); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#5e3a1e'; ctx.fillRect(-24, 4, 46, 2);
+  // Пушки по числу game.cannons
+  const n = Math.max(1, Math.min(5, num(game.cannons)));
+  ctx.fillStyle = '#2d2a30';
+  for (let i = 0; i < n; i++) ctx.fillRect(22, 1 + i * 2.2 - (n - 1) * 1.1, 12, 3);
+  // Винт
+  ctx.fillStyle = '#d9c9a0'; ctx.fillRect(-36, 2, 4, 8 * Math.abs(Math.sin(tt * 30)) + 1);
+  ctx.restore(); ctx.globalAlpha = 1;
+}
+function drawBlimp(px, py, gunner, flash, scale) {
+  const k = K / 320 * scale;
+  ctx.save(); ctx.translate(px, py); ctx.scale(k, k);
+  ctx.fillStyle = flash ? '#fff' : gunner ? '#7a2335' : '#5b3a6e';
+  ctx.beginPath(); ctx.ellipse(0, -8, 30, 13, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(-30, -9, 60, 3);
+  ctx.fillStyle = '#3a2a22'; ctx.fillRect(-12, 6, 24, 8);
+  // Флажок пиратов
+  ctx.strokeStyle = '#222'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(10, -21); ctx.lineTo(10, -33); ctx.stroke();
+  ctx.fillStyle = '#111'; ctx.fillRect(10, -33, 10, 6);
+  if (gunner) { ctx.fillStyle = '#222'; ctx.fillRect(-20, 8, 9, 3); }
+  ctx.fillStyle = '#d9c9a0'; ctx.fillRect(28, -10, 3, 6 * Math.abs(Math.sin(tt * 25)) + 1);
+  ctx.restore();
+}
+function drawBoss() {
+  const b = boss, k = K / 320;
+  ctx.save(); ctx.translate(X(b.x), Y(b.y)); ctx.scale(k, k);
+  ctx.fillStyle = b.flash > 0 ? '#9a4058' : '#4a1626';
+  ctx.beginPath(); ctx.ellipse(-20, -46, 46, 18, 0, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(36, -40, 34, 14, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#2e1a12'; ctx.beginPath(); ctx.moveTo(-64, -12); ctx.lineTo(68, -12); ctx.lineTo(50, 24); ctx.lineTo(-50, 24); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#c9a24a'; ctx.fillRect(-52, -4, 104, 3);
+  ctx.fillStyle = '#1a1a1e'; for (let i = 0; i < 5; i++) ctx.fillRect(-66, -6 + i * 6, 12, 3);
+  ctx.strokeStyle = '#222'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, -64); ctx.lineTo(0, -88); ctx.stroke();
+  ctx.fillStyle = '#111'; ctx.fillRect(0, -88, 20, 12);
+  ctx.restore();
+}
+function drawHud() {
+  const x = S.x + 12, y = S.y + 10;
+  ctx.textBaseline = 'top'; ctx.textAlign = 'left';
+  ctx.fillStyle = '#ffd34d'; ctx.font = '700 22px -apple-system,system-ui,sans-serif';
+  ctx.fillText('● ' + num(game.gold), x, y);
+  // Прочность корпуса — щиты
+  const hp = num(game.hull);
+  for (let i = 0; i < Math.min(hp, 10); i++) {
+    const hx = x + i * 18, hy = y + 34;
+    ctx.fillStyle = '#ff8a5c'; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(hx + 12, hy); ctx.lineTo(hx + 12, hy + 7); ctx.lineTo(hx + 6, hy + 13); ctx.lineTo(hx, hy + 7); ctx.fill();
+  }
+  if (hp > 10) { ctx.fillStyle = '#fff'; ctx.font = '600 13px -apple-system,system-ui,sans-serif'; ctx.fillText('+' + (hp - 10), x + 182, y + 34); }
+  ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.font = '700 18px -apple-system,system-ui,sans-serif';
+  const w = num(game.wave);
+  ctx.fillText(w >= 4 ? 'Flagship' : 'Wave ' + w + '/3', S.x + S.w / 2, y);
+  ctx.font = '12px -apple-system,system-ui,sans-serif'; ctx.fillStyle = '#ffe3c2';
+  ctx.fillText('cannons ×' + num(game.cannons), S.x + S.w / 2, y + 22);
+  if (boss) {
+    const bw = Math.min(220, S.w * 0.5), bx = S.x + (S.w - bw) / 2;
+    ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(bx, y + 58, bw, 8);
+    ctx.fillStyle = '#ff5e3a'; ctx.fillRect(bx, y + 58, bw * Math.max(0, boss.hp) / boss.max, 8);
+  }
+  if (banner > 0) {
+    ctx.globalAlpha = Math.min(1, banner);
+    ctx.font = '800 30px -apple-system,system-ui,sans-serif'; ctx.fillStyle = '#fff';
+    ctx.shadowColor = '#ff8a3c'; ctx.shadowBlur = 16;
+    ctx.fillText(bannerText, S.x + S.w / 2, Y(0.45));
+    ctx.shadowBlur = 0; ctx.globalAlpha = 1;
+  }
+}
+
+// ---------- Главный цикл ----------
+let last = 0;
+function frame(ts) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.05, (ts - last) / 1000 || 0); last = ts;
+  if (innerWidth !== W || innerHeight !== H) resize();   // поворот мог прийти без события resize
+  if (state === 'play') { update(dt); if (state === 'play') draw(); }
+}
+
+// ---------- Ввод ----------
+function setPtr(e) { ptr.y = (e.clientY - top0) / K; }
+cv.addEventListener('pointerdown', e => { if (state === 'play') { ptr.on = true; setPtr(e); } });
+cv.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' || ptr.on) { ptr.on = true; setPtr(e); } });
+addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') ptr.on = false; });
+addEventListener('pointercancel', () => { ptr.on = false; });
+addEventListener('keydown', e => {
+  const k = e.key, b = btns();
+  if (b.length) {
+    if (k === 'ArrowUp' || k === 'ArrowLeft') { sel = (sel + b.length - 1) % b.length; markSel(); e.preventDefault(); }
+    else if (k === 'ArrowDown' || k === 'ArrowRight') { sel = (sel + 1) % b.length; markSel(); e.preventDefault(); }
+    else if ((k === 'Enter' || k === ' ') && !e.repeat) { e.preventDefault(); b[Math.min(sel, b.length - 1)].click(); }
+    return;
+  }
+  if (k === 'Escape' || k === 'p') { pause(); return; }
+  if (k.startsWith('Arrow') || k === ' ') e.preventDefault();
+  keys[k] = true;
+});
+addEventListener('keyup', e => { keys[e.key] = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; pause(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+
+onBtn('startBtn', () => start(null));
+onBtn('contBtn', () => start(store.run));
+onBtn('sailBtn', startWave);
+onBtn('buyCannon', () => buy('cannon'));
+onBtn('buyHull', () => buy('hull'));
+onBtn('buyRepair', () => buy('repair'));
+onBtn('resumeBtn', () => { state = 'play'; show(null); });
+onBtn('menuBtn', showMenu);
+onBtn('againBtn', () => start(null));
+onBtn('overMenuBtn', showMenu);
+onBtn('pauseBtn', pause);
+
+resize();
+showMenu();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

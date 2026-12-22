@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Starfall Academy</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0a1f; color: #eef; user-select: none; -webkit-user-select: none;
+    font: 17px/1.45 -apple-system, "Segoe UI", system-ui, sans-serif; }
+  .bg { position: fixed; inset: 0; background: url(cover.jpg) center / cover no-repeat; }
+  .bg::after { content: ""; position: absolute; inset: 0; background: linear-gradient(#0b0a1f55, #0b0a1fcc 70%); }
+  .screen { position: fixed; inset: 0; display: none; flex-direction: column;
+    padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); }
+  .screen.on { display: flex; }
+  h1 { font: 700 40px/1.1 Georgia, serif; margin: 0 0 8px; text-shadow: 0 2px 12px #000; letter-spacing: .5px; }
+  .sub { opacity: .85; margin: 0 0 24px; text-shadow: 0 1px 6px #000; }
+  #title, #end { justify-content: flex-end; align-items: center; text-align: center; padding-bottom: max(40px, env(safe-area-inset-bottom)); }
+  button { font-family: inherit; font-weight: 600; font-size: 18px; line-height: 1.1; color: #fff; background: #5b4bd6cc; border: 1px solid #c9c2ff88; border-radius: 14px;
+    min-height: 48px; min-width: 160px; padding: 12px 22px; margin: 6px; cursor: pointer; backdrop-filter: blur(6px); }
+  button:focus-visible, button.sel { outline: 3px solid #ffe28a; outline-offset: 2px; }
+  button.alt { background: #ffffff22; }
+  #hud { display: flex; gap: 14px; justify-content: flex-end; font-weight: 600; text-shadow: 0 1px 4px #000; }
+  #stage { flex: 1; display: flex; align-items: flex-end; justify-content: center; min-height: 0; }
+  #portrait { height: min(46vh, 320px); max-width: 60vw; filter: drop-shadow(0 6px 18px #000a); }
+  #portrait svg { height: 100%; width: auto; }
+  #box { background: #120f33e6; border: 1px solid #8f86ff66; border-radius: 18px; padding: 14px 18px 16px; min-height: 140px; position: relative; }
+  #name { font-weight: 700; font-size: 15px; line-height: 1; color: #ffe28a; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 8px; min-height: 15px; }
+  #text { font-size: 19px; min-height: 56px; }
+  #more { position: absolute; right: 16px; bottom: 8px; opacity: .6; animation: blink 1s infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  #choices { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+  #choices button { width: 100%; margin: 0; text-align: left; font-size: 17px; line-height: 1.25; }
+  #end h2 { font: 700 30px Georgia, serif; margin: 0 0 8px; text-shadow: 0 2px 10px #000; }
+  #end p { max-width: 520px; margin: 0 0 8px; text-shadow: 0 1px 6px #000; }
+  @media (orientation: landscape) and (max-height: 500px) {
+    #play { flex-direction: row; gap: 14px; }
+    #stage { flex: 0 0 34%; align-items: center; }
+    #portrait { height: 70vh; max-width: 100%; }
+    #right { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; min-width: 0; }
+    #box { min-height: 0; }
+    #choices { display: grid; grid-template-columns: 1fr 1fr; }
+    h1 { font-size: 32px; }
+    #title, #end { padding-bottom: max(18px, env(safe-area-inset-bottom)); }
+  }
+</style>
+</head>
+<body>
+<div class="bg"></div>
+
+<div id="title" class="screen on">
+  <h1>Starfall Academy</h1>
+  <p class="sub">Your first night at the school that catches falling stars.</p>
+  <div><button id="btnContinue" class="alt">Continue</button><button id="btnStart">Start</button></div>
+</div>
+
+<div id="play" class="screen">
+  <div id="stage"><div id="portrait"></div></div>
+  <div id="right">
+    <div id="hud"><span id="hStars"></span><span id="hCourage"></span><span id="hFriend"></span></div>
+    <div id="box"><div id="name"></div><div id="text"></div><div id="more">▼</div><div id="choices"></div></div>
+  </div>
+</div>
+
+<div id="end" class="screen">
+  <h2 id="endTitle"></h2>
+  <p id="endText"></p>
+  <p id="endBest"></p>
+  <div><button id="btnAgain">Play again</button></div>
+</div>
+
+<script>
+// Starfall Academy — короткая новелла: 3 героя, 4 выбора, 3 концовки. Всё состояние — в window.game.
+const KEY = 'arcade-starfall-academy';
+const $ = id => document.getElementById(id);
+
+// Портреты — простые SVG: лицо, волосы, глаза своего цвета
+function face(hair, eyes, extra) {
+  return `<svg viewBox="0 0 200 300" xmlns="http://www.w3.org/2000/svg">
+    <path d="M20 300 Q30 200 100 195 Q170 200 180 300Z" fill="#2a2260"/>
+    <path d="M60 300 L100 215 L140 300Z" fill="#d9d4ff"/>
+    <rect x="86" y="165" width="28" height="40" rx="10" fill="#f3d9c8"/>
+    <ellipse cx="100" cy="120" rx="52" ry="60" fill="#f6e1d3"/>
+    ${hair}
+    <ellipse cx="80" cy="128" rx="8" ry="10" fill="${eyes}"/><ellipse cx="120" cy="128" rx="8" ry="10" fill="${eyes}"/>
+    <circle cx="82" cy="124" r="3" fill="#fff"/><circle cx="122" cy="124" r="3" fill="#fff"/>
+    <path d="M90 155 Q100 162 110 155" stroke="#b76" stroke-width="3" fill="none" stroke-linecap="round"/>
+    ${extra || ''}</svg>`;
+}
+const PEOPLE = {
+  mira: { name: 'Mira', svg: face(
+    '<path d="M44 125 Q40 50 100 52 Q160 50 156 125 Q150 85 100 80 Q55 85 44 125Z" fill="#e4e6f2"/><path d="M44 118 Q30 220 58 260 L66 140Z M156 118 Q170 220 142 260 L134 140Z" fill="#d8dbeb"/>',
+    '#7a5cd6', '<path d="M130 70 l8 -14 l4 16 l14 -4 l-12 10 l8 12 l-14 -6 l-6 12 l-2 -14 l-14 0Z" fill="#ffd86b"/>') },
+  vell: { name: 'Professor Vell', svg: face(
+    '<path d="M46 110 Q60 70 100 72 Q140 70 154 110 Q130 92 100 94 Q70 92 46 110Z" fill="#b8bcc8"/><path d="M60 150 Q100 230 140 150 Q120 175 100 172 Q80 175 60 150Z" fill="#c9ccd6"/><path d="M40 80 L100 6 L160 80Z" fill="#33307a"/><circle cx="112" cy="40" r="5" fill="#ffe28a"/>',
+    '#3c6fb0') },
+  juno: { name: 'Juno', svg: face(
+    '<path d="M46 118 L52 60 L70 78 L80 46 L96 72 L112 42 L122 72 L140 50 L144 80 L160 66 L154 118 Q140 88 100 86 Q62 88 46 118Z" fill="#f08a3c"/>',
+    '#3aa06a', '<path d="M70 108 l20 -4 M110 104 l20 4" stroke="#c56420" stroke-width="5" stroke-linecap="round"/>') },
+};
+
+// Сценарий: строка = { who, text, add, go, choices, label, end }. who '' — рассказчик.
+const SCRIPT = [
+  { text: 'The great bell of Starfall Academy rings once. Your first night has begun.' },
+  { who: 'mira', text: "You're the new one? I'm Mira. Room twelve, same as you. Come on, the sky won't wait." },
+  { text: 'She pulls you up a spiral stair onto the Observatory Balcony. The whole sky is moving.' },
+  { who: 'vell', text: 'Students! Tonight the Lyrid stream passes over us. Every star you catch is a wish the world gets to keep.' },
+  { who: 'juno', text: "And every one you drop is a wish lost. No pressure, new kid." },
+  { who: 'mira', text: 'Ignore Juno. He caught nine last year and never stops talking about it.' },
+  { who: 'vell', text: 'Take a net and a lantern. First, tell me: how do you want to begin?',
+    choices: [['Ask Mira to show you how.', { friendship: 1 }, 'c1a'], ['Run straight to the railing.', { courage: 1 }, 'c1b']] },
+  { label: 'c1a', who: 'mira', text: 'Hold the net loose, like a cup of tea. Stars hate being grabbed.' },
+  { text: 'Together you scoop up a small blue star. It hums like a kettle.', add: { stars: 1 }, go: 'mid' },
+  { label: 'c1b', text: 'You lean out over the clouds and swing. The net closes on something warm.', add: { stars: 1 } },
+  { who: 'juno', text: 'Huh. Not bad. Beginner\'s luck, probably.' },
+  { label: 'mid', text: 'Midnight. The stream grows thick. Stars tumble past like snow falling the wrong way.' },
+  { who: 'vell', text: 'Careful now. The big ones fall fast, and the balcony ends where the clouds begin.' },
+  { who: 'juno', text: 'There! A golden one, down by the old bridge. Race you for it!',
+    choices: [['Race Juno to the bridge.', { courage: 1 }, 'c2a'], ['Stay and help Mira with her tangled net.', { friendship: 1 }, 'c2b']] },
+  { label: 'c2a', text: 'You sprint across the bridge. The old stones glow under your feet.' },
+  { who: 'juno', text: "You're fast! Fine. On three, we both swing." },
+  { text: 'Two nets, one star. It splits into two bright halves, and you each keep one.', add: { stars: 1 }, go: 'c3' },
+  { label: 'c2b', who: 'mira', text: 'Thanks. My hands were shaking. I always freeze when the big ones come.' },
+  { text: 'While you untangle the net, a little star drops right into it, as if it had been waiting.', add: { stars: 1 } },
+  { label: 'c3', text: 'Then the sky goes quiet. One star falls slower than the rest. It is crying.' },
+  { who: 'vell', text: 'A lost star. It fell too early. If no one helps it, it will fade before dawn.',
+    choices: [['Climb the clock tower to reach it.', { courage: 1 }, 'c3a'], ['Call it softly, the way Mira showed you.', { friendship: 1 }, 'c3b'],
+      ['Leave it. Catch the easy ones instead.', { stars: 1 }, 'c3c']] },
+  { label: 'c3a', text: 'The tower is cold and the wind is loud, but you reach the very top.' },
+  { text: 'The star lands in your hands and stops crying. It feels like holding a heartbeat.', add: { stars: 1 }, go: 'final' },
+  { label: 'c3b', who: 'mira', text: "Together? On three. Here, little one. You're safe now." },
+  { text: 'The star drifts down between you and settles in Mira\'s lantern, warm and calm.', add: { stars: 1 }, go: 'final' },
+  { label: 'c3c', text: 'You catch a few tiny sparks by the railing. Behind you, the slow star blinks out.' },
+  { who: 'juno', text: '...Did anyone else see that? Never mind.' },
+  { label: 'final', who: 'vell', text: 'Dawn is close. One last thing. The academy asks every new student the same question.' },
+  { who: 'vell', text: 'What will you do with the stars you caught tonight?',
+    choices: [['Give them back to the academy sky.', { friendship: 1 }, 'ending'], ['Keep one, to remember tonight.', { courage: 1 }, 'ending']] },
+  { label: 'ending', end: true },
+  { label: 'endKeeper', who: 'vell', text: 'You caught more than stars tonight. You caught a friend. Welcome, Star Keeper.' },
+  { who: 'mira', text: 'Same time tomorrow, roommate?', go: 'fin' },
+  { label: 'endComet', who: 'juno', text: "Okay. You're good. Really good. Next year, I'm beating you." },
+  { text: 'At sunrise your name appears on the tower wall in silver ink.', go: 'fin' },
+  { label: 'endQuiet', text: 'The sky fades to pink. You caught a few stars, and that is a fine start.' },
+  { who: 'mira', text: "Tomorrow we'll catch more. Sleep, new one.", go: 'fin' },
+  { label: 'fin', end: true },
+];
+const LABEL = {};
+SCRIPT.forEach((s, i) => { if (s.label) LABEL[s.label] = i; });
+const ENDINGS = {
+  endKeeper: ['Star Keeper', 'You kept every promise to the sky and to your friends.'],
+  endComet: ['Comet Heart', 'Brave, fast and a little reckless. The tower will remember you.'],
+  endQuiet: ['Quiet Dawn', 'Not every first night is legendary. Tomorrow is another sky.'],
+};
+
+// Состояние игры: интерфейс всегда читает числа отсюда
+window.game = { courage: 0, friendship: 0, stars: 0, scene: 0 };
+let store = load();
+let shown = -1, typed = '', full = '', typing = null, sel = 0, endingKey = '';
+
+function load() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} }
+
+function screen(id) { document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); }
+
+function newGame() { window.game = { courage: 0, friendship: 0, stars: 0, scene: 0 }; endingKey = ''; shown = -1; start(true); }
+function start(fresh) { screen('play'); show(window.game.scene | 0, fresh); }
+
+// Какая концовка: по числам в window.game на момент развязки
+function pickEnding() {
+  const g = window.game;
+  if (g.stars >= 3 && g.friendship >= 3) return 'endKeeper';
+  if (g.courage >= 3) return 'endComet';
+  return 'endQuiet';
+}
+
+function show(i, fresh = true) {
+  const g = window.game;
+  i = Math.max(0, Math.min(SCRIPT.length - 1, i | 0));
+  let s = SCRIPT[i];
+  if (s.end && s.label === 'ending') { endingKey = pickEnding(); i = LABEL[endingKey]; s = SCRIPT[i]; }
+  else if (s.end) { finish(); return; }
+  g.scene = shown = i;
+  if (fresh && s.add) for (const k in s.add) g[k] = (+g[k] || 0) + s.add[k];
+  const p = PEOPLE[s.who];
+  $('name').textContent = p ? p.name : '';
+  $('portrait').innerHTML = p ? p.svg : '';
+  $('choices').innerHTML = '';
+  full = s.text; typed = ''; $('text').textContent = '';
+  clearInterval(typing);
+  typing = setInterval(typeStep, 22);
+  $('more').style.visibility = 'hidden';
+  store.save = { ...g }; save();
+  hud();
+}
+
+// Печать текста по буквам; на свёрнутой странице стоим
+function typeStep() {
+  if (document.hidden) return;
+  typed = full.slice(0, typed.length + 1);
+  $('text').textContent = typed;
+  if (typed.length >= full.length) doneTyping();
+}
+function doneTyping() {
+  clearInterval(typing); typing = null;
+  $('text').textContent = full;
+  const s = SCRIPT[shown];
+  if (s.choices) {
+    sel = 0;
+    s.choices.forEach((c, n) => {
+      const b = document.createElement('button');
+      b.textContent = c[0];
+      b.onclick = e => { e.stopPropagation(); choose(n); };
+      $('choices').appendChild(b);
+    });
+    mark();
+  } else $('more').style.visibility = 'visible';
+}
+function mark() { [...$('choices').children].forEach((b, n) => b.classList.toggle('sel', n === sel)); }
+
+function choose(n) {
+  const c = SCRIPT[shown].choices[n];
+  for (const k in c[1]) window.game[k] = (+window.game[k] || 0) + c[1][k];
+  show(LABEL[c[2]]);
+}
+
+// Тап или пробел: дописать текст или перейти дальше
+function advance() {
+  if (typing) { doneTyping(); return; }
+  const s = SCRIPT[shown];
+  if (s.choices) { choose(sel); return; }
+  show(s.go ? LABEL[s.go] : shown + 1);
+}
+
+function finish() {
+  const g = window.game, e = ENDINGS[endingKey] || ENDINGS[pickEnding()];
+  store.endings = [...new Set([...(store.endings || []), e[0]])];
+  store.best = Math.max(store.best || 0, g.stars | 0);
+  delete store.save; save();
+  $('endTitle').textContent = 'Ending: ' + e[0];
+  $('endText').textContent = e[1] + ` You caught ${g.stars} stars.`;
+  $('endBest').textContent = `Endings found: ${store.endings.length}/3 · Best catch: ${store.best} stars`;
+  screen('end'); $('btnAgain').focus();
+}
+
+function hud() {
+  const g = window.game;
+  $('hStars').textContent = '★ ' + (g.stars | 0);
+  $('hCourage').textContent = '⚔ ' + (g.courage | 0);
+  $('hFriend').textContent = '♥ ' + (g.friendship | 0);
+}
+
+// Числа могли поменять снаружи («Изменить игру») — перечитываем их и сцену
+setInterval(() => {
+  if (!$('play').classList.contains('on')) return;
+  hud();
+  if ((window.game.scene | 0) !== shown) show(window.game.scene, false);
+}, 300);
+
+$('play').addEventListener('click', advance);
+$('btnStart').onclick = newGame;
+$('btnContinue').onclick = () => { window.game = { ...window.game, ...store.save }; start(false); };
+$('btnAgain').onclick = () => { screen('title'); titleButtons(); };
+
+function titleButtons() {
+  $('btnContinue').style.display = store.save ? '' : 'none';
+  (store.save ? $('btnContinue') : $('btnStart')).focus();
+}
+
+// Клавиатура и экранный геймпад: стрелки — выбор, пробел/Enter — дальше
+document.addEventListener('keydown', e => {
+  const k = e.key;
+  if (k === ' ' || k === 'Enter' || k.startsWith('Arrow')) e.preventDefault();
+  if ($('play').classList.contains('on')) {
+    const n = $('choices').children.length;
+    if (n && (k === 'ArrowDown' || k === 'ArrowRight')) { sel = (sel + 1) % n; mark(); }
+    else if (n && (k === 'ArrowUp' || k === 'ArrowLeft')) { sel = (sel + n - 1) % n; mark(); }
+    else if (k === ' ' || k === 'Enter') advance();
+    return;
+  }
+  const btns = [...document.querySelectorAll('.screen.on button')].filter(b => b.offsetParent);
+  if (!btns.length) return;
+  let i = btns.indexOf(document.activeElement);
+  if (k.startsWith('Arrow')) { i = (i + (k === 'ArrowLeft' || k === 'ArrowUp' ? btns.length - 1 : 1)) % btns.length; btns[i].focus(); }
+  else if (k === ' ' || k === 'Enter') (btns[i] || btns[btns.length - 1]).click();
+});
+
+titleButtons();
+</script>
+</body>
+</html>

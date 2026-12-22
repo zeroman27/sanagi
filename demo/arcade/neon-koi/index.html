@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#050817">
+<title>Neon Koi</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#050817;color:#eafcff;font:16px/1.4 -apple-system,system-ui,"Helvetica Neue",Arial,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#safe{position:fixed;top:env(safe-area-inset-top);right:env(safe-area-inset-right);bottom:env(safe-area-inset-bottom);left:env(safe-area-inset-left);pointer-events:none}
+.screen{position:fixed;inset:0;display:none;align-items:center;justify-content:center;text-align:center;background:rgba(2,10,18,.78);padding:calc(env(safe-area-inset-top) + 12px) calc(env(safe-area-inset-right) + 12px) calc(env(safe-area-inset-bottom) + 12px) calc(env(safe-area-inset-left) + 12px)}
+.screen.on{display:flex}
+#menu{background:#050817 url(cover.jpg) center/cover no-repeat}
+.card{display:flex;flex-direction:column;align-items:center;gap:12px;max-width:440px;max-height:100%;overflow:auto;padding:20px 24px;border-radius:24px;background:rgba(2,14,24,.62);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+h1{font-size:clamp(34px,9vmin,58px);line-height:1.05;letter-spacing:1px;color:#fff;text-shadow:0 0 16px #ff40a0,0 0 40px #46e1ff}
+h2{font-size:30px;color:#fff;text-shadow:0 0 14px #36e0ff}
+p{color:#bfe9f5;max-width:360px}
+.big{font-size:22px;color:#fff}
+button{min-width:190px;min-height:48px;padding:10px 26px;border-radius:24px;border:2px solid #ff7ac0;background:rgba(255,64,160,.18);color:#fff;font-family:inherit;font-size:18px;font-weight:600;cursor:pointer}
+button.sel{background:#ff2f8f;border-color:#ffd6ec;box-shadow:0 0 22px #ff40a0}
+#pauseBtn{position:fixed;top:calc(env(safe-area-inset-top) + 6px);right:calc(env(safe-area-inset-right) + 6px);width:44px;height:44px;min-width:0;min-height:0;padding:0;border-radius:22px;font-size:16px;display:none;background:rgba(2,14,24,.5);border-color:rgba(255,255,255,.4)}
+@media (max-height:440px){.card{gap:6px;padding:12px 20px}h1{font-size:32px}h2{font-size:24px}.card p{font-size:14px}}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="safe"></div>
+<button id="pauseBtn" aria-label="Pause">❚❚</button>
+<div class="screen on" id="menu"><div class="card">
+  <h1>Neon Koi</h1>
+  <p>Glide through the night pond. Eat the floating lights, dodge hooks and nets, and last until dawn.</p>
+  <button id="startBtn">Start</button>
+  <button id="contBtn">Continue</button>
+  <p id="menuBest"></p>
+  <p style="font-size:13px;opacity:.8">Touch: the koi follows your finger. Keys: arrows to swim.</p>
+</div></div>
+<div class="screen" id="pause"><div class="card">
+  <h2>Paused</h2>
+  <button id="resumeBtn">Resume</button>
+  <button id="menuBtn">Menu</button>
+</div></div>
+<div class="screen" id="over"><div class="card">
+  <h2 id="overTitle"></h2>
+  <p class="big" id="overScore"></p>
+  <p id="overBest"></p>
+  <button id="againBtn">Play again</button>
+  <button id="overMenuBtn">Menu</button>
+</div></div>
+<script>
+// ---------- Сохранение: рекорд и незаконченная партия в localStorage ----------
+const KEY = 'arcade-neon-koi';
+function loadSave() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
+function writeSave() { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} }
+let store = loadSave();
+
+// Всё состояние партии — здесь; интерфейс каждый кадр читает числа отсюда
+var game = { lights: 0, streak: 0, lives: 3, best: store.best || 0 };
+
+const NIGHT = 150;            // длина ночи в секундах — потом рассвет и победа
+let state = 'menu';           // menu | play | pause | over
+let t = 0, inv = 0, U = 1, shake = 0;
+let koi, segs, lights, hooks, nets, ripples, sparks, pads = [], spawnL = 0, spawnH = 2;
+const keys = {}, ptr = { on: false, x: 0, y: 0 };
+
+// ---------- Холст, чёткость и безопасная зона ----------
+const $ = id => document.getElementById(id);
+const cv = $('cv'), ctx = cv.getContext('2d'), safeEl = $('safe');
+let W = 0, H = 0, S = { x: 0, y: 0, w: 1, h: 1 };
+function resize() {
+  const os = S;
+  W = innerWidth; H = innerHeight;
+  const dpr = Math.min(2, devicePixelRatio || 1);
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const r = safeEl.getBoundingClientRect();
+  S = { x: r.left, y: r.top, w: Math.max(1, r.width), h: Math.max(1, r.height) };
+  U = Math.min(S.w, S.h) / 400;
+  // Поворот на ходу: растягиваем позиции под новый пруд
+  const fx = S.w / os.w, fy = S.h / os.h;
+  if (koi) {
+    for (const o of [koi, ...segs, ...lights, ...hooks, ...nets, ...ripples, ...sparks]) { o.x *= fx; o.y *= fy; }
+    for (const n of nets) { n.r = 70 * U; }
+  }
+  if (state !== 'play') draw();
+}
+addEventListener('resize', resize);
+
+// ---------- Экраны и выбор кнопок клавишами ----------
+let sel = 0;
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
+  $('pauseBtn').style.display = id ? 'none' : 'block';
+  sel = 0; markSel();
+}
+function btns() {
+  const s = document.querySelector('.screen.on');
+  return s ? [...s.querySelectorAll('button')].filter(b => b.style.display !== 'none') : [];
+}
+function markSel() { btns().forEach((b, i) => b.classList.toggle('sel', i === sel)); }
+function onBtn(id, fn) { $(id).addEventListener('click', e => { e.currentTarget.blur(); fn(); }); }
+
+function showMenu() {
+  state = 'menu';
+  $('contBtn').style.display = store.run ? '' : 'none';
+  $('menuBest').textContent = game.best > 0 ? 'Best: ' + game.best + ' lights' : '';
+  show('menu');
+}
+
+// ---------- Партия ----------
+function newPond() {
+  koi = { x: S.w / 2, y: S.h * 0.6, vx: 0, vy: -1, a: -Math.PI / 2 };
+  segs = []; for (let i = 0; i < 9; i++) segs.push({ x: koi.x, y: koi.y + i * 8 * U });
+  lights = []; hooks = []; nets = []; ripples = []; sparks = [];
+  pads = []; for (let i = 0; i < 7; i++) pads.push({ nx: Math.random(), ny: Math.random(), r: 22 + Math.random() * 26, a: Math.random() * 6 });
+  inv = 1.5; spawnL = 0; spawnH = 2.5; ptr.on = false;
+}
+function start(run) {
+  if (run) { game.lights = run.lights; game.streak = run.streak; game.lives = run.lives; t = run.t; }
+  else { game.lights = 0; game.streak = 0; game.lives = 3; t = 0; }
+  newPond();
+  state = 'play'; show(null);
+}
+function snapshot() { return { lights: game.lights, streak: game.streak, lives: game.lives, t }; }
+function pause() {
+  if (state !== 'play') return;
+  state = 'pause'; store.run = snapshot(); writeSave(); show('pause');
+}
+function end(win) {
+  state = 'over';
+  const score = Math.floor(Number(game.lights) || 0), isBest = score > (store.best || 0);
+  if (isBest) store.best = score;
+  game.best = Math.max(Number(game.best) || 0, score);
+  store.run = null; writeSave();
+  $('overTitle').textContent = win ? 'Dawn! You made it' : 'Caught at ' + Math.floor(t) + 's';
+  $('overScore').textContent = score + ' lights';
+  $('overBest').textContent = isBest ? 'New best!' : 'Best: ' + game.best;
+  show('over');
+}
+const mult = () => game.streak >= 12 ? 3 : game.streak >= 5 ? 2 : 1;   // серия без промаха — ×2, ×3
+
+function ripple(x, y, max, c) { ripples.push({ x, y, r: 4 * U, max: max * U, c }); }
+function hit() {
+  game.lives -= 1; game.streak = 0; inv = 1.6; shake = 0.35;
+  ripple(koi.x, koi.y, 90, '255,80,90');
+}
+
+function update(dt) {
+  t += dt; inv -= dt; shake = Math.max(0, shake - dt);
+  const d = 1 + t / 60;                       // сложность растёт со временем
+  // Карп: стрелки или палец
+  const sp = (220 + 40 * d) * U;
+  let tx = 0, ty = 0;
+  const kx = (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0), ky = (keys.ArrowDown ? 1 : 0) - (keys.ArrowUp ? 1 : 0);
+  if (kx || ky) { const l = Math.hypot(kx, ky); tx = kx / l * sp; ty = ky / l * sp; }
+  else if (ptr.on) {
+    const dx = ptr.x - koi.x, dy = ptr.y - koi.y, l = Math.hypot(dx, dy);
+    if (l > 3) { const s = Math.min(sp, l * 5); tx = dx / l * s; ty = dy / l * s; }
+  }
+  const k = Math.min(1, dt * 7);
+  koi.vx += (tx - koi.vx) * k; koi.vy += (ty - koi.vy) * k;
+  koi.x = Math.max(8 * U, Math.min(S.w - 8 * U, koi.x + koi.vx * dt));
+  koi.y = Math.max(8 * U, Math.min(S.h - 8 * U, koi.y + koi.vy * dt));
+  const v = Math.hypot(koi.vx, koi.vy);
+  if (v > 20 * U) koi.a = Math.atan2(koi.vy, koi.vx);
+  // Тело тянется за головой, как верёвка
+  let p = koi;
+  for (const s of segs) {
+    const dx = s.x - p.x, dy = s.y - p.y, l = Math.hypot(dx, dy), gap = 8.5 * U;
+    if (l > gap) { s.x = p.x + dx / l * gap; s.y = p.y + dy / l * gap; }
+    p = s;
+  }
+  // След: искры с хвоста и круги на воде
+  if (v > 40 * U && Math.random() < dt * 30) {
+    const tl = segs[segs.length - 1];
+    sparks.push({ x: tl.x, y: tl.y, vx: (Math.random() - .5) * 20 * U, vy: (Math.random() - .5) * 20 * U, life: .8, c: Math.random() < .5 ? PINK : CYAN });
+  }
+  if (v > 60 * U && Math.random() < dt * 2) ripple(segs[3].x, segs[3].y, 40, '150,230,255');
+
+  // Огоньки: появляются, гаснут; погасший — промах, серия сбрасывается
+  spawnL -= dt;
+  if (spawnL <= 0 && lights.length < 3 + Math.floor(d)) {
+    spawnL = Math.max(0.35, 1.1 / d);
+    const max = Math.max(3, 7 - d);
+    lights.push({ x: (0.08 + Math.random() * 0.84) * S.w, y: (0.1 + Math.random() * 0.82) * S.h, life: max, max, ph: Math.random() * 6, c: [GOLD, PINK, CYAN][Math.random() * 3 | 0] });
+  }
+  for (let i = lights.length - 1; i >= 0; i--) {
+    const L = lights[i];
+    L.life -= dt; L.ph += dt * 3;
+    if (Math.hypot(L.x - koi.x, L.y - koi.y) < 28 * U) {
+      game.lights += mult(); game.streak += 1;
+      ripple(L.x, L.y, 70, L.c || GOLD);
+      for (let j = 0; j < 10; j++) { const a = Math.random() * 6.3, s = (40 + Math.random() * 80) * U; sparks.push({ x: L.x, y: L.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: .7, c: L.c || GOLD }); }
+      lights.splice(i, 1);
+    } else if (L.life <= 0) {
+      game.streak = 0; ripple(L.x, L.y, 30, '120,140,160');
+      lights.splice(i, 1);
+    }
+  }
+
+  // Опасности: крючки (с 0 с) и сети (с 20 с)
+  spawnH -= dt;
+  if (spawnH <= 0) {
+    spawnH = Math.max(0.9, 3.6 / d);
+    if (t > 20 && Math.random() < 0.4) {
+      const side = Math.floor(Math.random() * 4), sp2 = (90 + 35 * d) * U, r = 70 * U;
+      const n = { r, warn: 1.1, vx: 0, vy: 0, x: 0, y: 0 };
+      if (side === 0) { n.x = -r; n.y = Math.random() * S.h; n.vx = sp2; }
+      if (side === 1) { n.x = S.w + r; n.y = Math.random() * S.h; n.vx = -sp2; }
+      if (side === 2) { n.y = -r; n.x = Math.random() * S.w; n.vy = sp2; }
+      if (side === 3) { n.y = S.h + r; n.x = Math.random() * S.w; n.vy = -sp2; }
+      nets.push(n);
+    } else {
+      // Крючок чаще падает рядом с карпом
+      const near = Math.random() < 0.5;
+      const x = near ? koi.x + (Math.random() - .5) * 160 * U : Math.random() * S.w;
+      const y = near ? koi.y + (Math.random() - .5) * 160 * U : Math.random() * S.h;
+      hooks.push({ x: Math.max(20 * U, Math.min(S.w - 20 * U, x)), y: Math.max(40 * U, Math.min(S.h - 20 * U, y)), ph: 'warn', k: 1.0 / Math.sqrt(d) + 0.35, sway: Math.random() * 6 });
+    }
+  }
+  for (let i = hooks.length - 1; i >= 0; i--) {
+    const h = hooks[i];
+    h.k -= dt; h.sway += dt * 2;
+    if (h.k <= 0) {
+      if (h.ph === 'warn') { h.ph = 'down'; h.k = 2.2; ripple(h.x, h.y, 50, '255,120,120'); }
+      else if (h.ph === 'down') { h.ph = 'up'; h.k = 0.5; }
+      else { hooks.splice(i, 1); continue; }
+    }
+    if (h.ph === 'down' && inv <= 0 && Math.hypot(h.x + Math.sin(h.sway) * 4 * U - koi.x, h.y - koi.y) < 20 * U) hit();
+  }
+  for (let i = nets.length - 1; i >= 0; i--) {
+    const n = nets[i];
+    if (n.warn > 0) { n.warn -= dt; continue; }
+    n.x += n.vx * dt; n.y += n.vy * dt;
+    if (inv <= 0 && Math.hypot(n.x - koi.x, n.y - koi.y) < n.r) hit();
+    if (n.x < -2 * n.r || n.x > S.w + 2 * n.r || n.y < -2 * n.r || n.y > S.h + 2 * n.r) nets.splice(i, 1);
+  }
+  for (let i = ripples.length - 1; i >= 0; i--) { const r = ripples[i]; r.r += dt * 70 * U; if (r.r > r.max) ripples.splice(i, 1); }
+  for (let i = sparks.length - 1; i >= 0; i--) { const s = sparks[i]; s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt; if (s.life <= 0) sparks.splice(i, 1); }
+
+  if (game.lives <= 0) end(false);
+  else if (t >= NIGHT) end(true);
+}
+
+// ---------- Рисование ----------
+// Свечение рисуем один раз на маленький холст и потом только накладываем — так быстрее, чем тени
+const glows = {};
+function glow(x, y, r, c, a) {
+  let g = glows[c];
+  if (!g) {
+    g = glows[c] = document.createElement('canvas'); g.width = g.height = 128;
+    const k = g.getContext('2d'), q = k.createRadialGradient(64, 64, 0, 64, 64, 64);
+    q.addColorStop(0, `rgba(${c},1)`); q.addColorStop(.18, `rgba(${c},.55)`); q.addColorStop(.5, `rgba(${c},.16)`); q.addColorStop(1, `rgba(${c},0)`);
+    k.fillStyle = q; k.fillRect(0, 0, 128, 128);
+  }
+  ctx.globalAlpha = Math.max(0, Math.min(1, a)); ctx.drawImage(g, x - r, y - r, r * 2, r * 2); ctx.globalAlpha = 1;
+}
+const PINK = '255,64,160', CYAN = '70,225,255', GOLD = '255,214,120';
+function drawPond() {
+  const dawn = Math.min(1, t / NIGHT);
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, `rgb(${10 + 74 * dawn | 0},${10 + 26 * dawn | 0},${34 + 44 * dawn | 0})`);
+  g.addColorStop(1, '#030715');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  // Отсветы фонарей на воде: два цвета медленно ходят по пруду
+  const big = Math.max(W, H);
+  glow(W * (.18 + .1 * Math.sin(t * .13)), H * (.2 + .06 * Math.cos(t * .17)), big * .5, PINK, .24);
+  glow(W * (.86 + .08 * Math.cos(t * .11)), H * (.74 + .07 * Math.sin(t * .15)), big * .55, CYAN, .2);
+  // Отражения звёзд
+  for (let i = 0; i < 46; i++) {
+    ctx.fillStyle = `rgba(${i % 3 ? '200,240,255' : '255,170,220'},${0.2 + 0.2 * Math.sin(t * 2 + i)})`;
+    ctx.fillRect((i * 0.618 % 1) * W, (i * 0.381 % 1) * H, 2, 2);
+  }
+  // Кувшинки: тёмный лист со светящимся краем, на каждой третьей — лотос
+  pads.forEach((p, n) => {
+    const x = S.x + p.nx * S.w, y = S.y + p.ny * S.h + Math.sin(t * .8 + n) * 2 * U, r = p.r * U;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, r, p.a + 0.3, p.a + 6.0); ctx.closePath();
+    ctx.fillStyle = 'rgba(10,64,66,.82)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(90,240,214,.5)'; ctx.lineWidth = 1.6 * U; ctx.stroke();
+    ctx.strokeStyle = 'rgba(90,240,214,.16)'; ctx.lineWidth = U;
+    for (let k = 1; k < 7; k++) { const a = p.a + .3 + k * .82; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * r * .86, y + Math.sin(a) * r * .86); ctx.stroke(); }
+    if (n % 3 === 0) {
+      glow(x, y, r * 1.5, PINK, .5 + .12 * Math.sin(t * 1.5 + n));
+      for (let ring = 0; ring < 2; ring++) for (let k = 0; k < 7; k++) {
+        const a = k * .9 + ring * .45, q = r * (ring ? .16 : .28);
+        ctx.fillStyle = ring ? 'rgba(255,214,236,.95)' : 'rgba(255,110,184,.85)';
+        ctx.beginPath(); ctx.ellipse(x + Math.cos(a) * q, y + Math.sin(a) * q, r * (ring ? .15 : .22), r * .085, a, 0, 7); ctx.fill();
+      }
+    }
+  });
+}
+function drawKoi() {
+  const blink = inv > 0 && Math.floor(inv * 10) % 2 === 0;
+  const P = [koi, ...segs], n = P.length, Wd = [7, 11.5, 13.2, 12.6, 11, 9.2, 7.4, 5.6, 4, 2.8];
+  // Направление тела в каждой точке — по соседним
+  const N = P.map((q, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(n - 1, i + 1)], l = Math.hypot(b.x - a.x, b.y - a.y) || 1; return { x: -(b.y - a.y) / l, y: (b.x - a.x) / l }; });
+  const tl = P[n - 1], pr = P[n - 3], ta = Math.atan2(tl.y - pr.y, tl.x - pr.x);
+  if (blink) ctx.globalAlpha = .4; else { glow(P[2].x, P[2].y, 58 * U, PINK, .75); glow(P[7].x, P[7].y, 46 * U, CYAN, .6); }
+  if (blink) ctx.globalAlpha = .4;
+  // Хвост — три длинные ленты, как шёлк в воде
+  for (const [sd, len, w] of [[.55, 46, 1], [-.55, 46, 1], [0, 34, .7]]) {
+    const a = ta + sd + Math.sin(t * 5 + sd * 2) * .28, b = a + Math.sin(t * 4 + sd * 3) * .7;
+    const mx = tl.x + Math.cos(a) * len * .5 * U, my = tl.y + Math.sin(a) * len * .5 * U, ex = mx + Math.cos(b) * len * .6 * U, ey = my + Math.sin(b) * len * .6 * U;
+    const nx = -Math.sin(a) * 8 * w * U, ny = Math.cos(a) * 8 * w * U;
+    const g = ctx.createLinearGradient(tl.x, tl.y, ex, ey);
+    g.addColorStop(0, 'rgba(255,90,176,.95)'); g.addColorStop(.45, 'rgba(110,226,255,.7)'); g.addColorStop(1, 'rgba(110,226,255,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(tl.x, tl.y);
+    ctx.quadraticCurveTo(mx + nx, my + ny, ex, ey); ctx.quadraticCurveTo(mx - nx, my - ny, tl.x, tl.y); ctx.fill();
+  }
+  // Плавники по бокам
+  for (const sd of [1, -1]) for (const [i, len] of [[2, 26], [5, 15]]) {
+    const q = P[i], back = Math.atan2(P[i + 1].y - P[i - 1].y, P[i + 1].x - P[i - 1].x), a = back - sd * (.85 + Math.sin(t * 6 + i) * .22);
+    const bx = q.x + N[i].x * sd * -Wd[i] * .8 * U, by = q.y + N[i].y * sd * -Wd[i] * .8 * U, ex = bx + Math.cos(a) * len * U, ey = by + Math.sin(a) * len * U;
+    const g = ctx.createLinearGradient(bx, by, ex, ey);
+    g.addColorStop(0, 'rgba(255,120,190,.9)'); g.addColorStop(1, 'rgba(90,226,255,.25)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(bx, by);
+    ctx.quadraticCurveTo(bx + Math.cos(a - sd * .7) * len * .7 * U, by + Math.sin(a - sd * .7) * len * .7 * U, ex, ey);
+    ctx.quadraticCurveTo(bx + Math.cos(a + sd * .5) * len * .4 * U, by + Math.sin(a + sd * .5) * len * .4 * U, bx, by); ctx.fill();
+  }
+  // Тело — плавный контур вокруг хребта
+  const L = P.map((q, i) => ({ x: q.x + N[i].x * Wd[i] * U, y: q.y + N[i].y * Wd[i] * U })), R = P.map((q, i) => ({ x: q.x - N[i].x * Wd[i] * U, y: q.y - N[i].y * Wd[i] * U })).reverse();
+  const nose = { x: koi.x + Math.cos(koi.a) * 9 * U, y: koi.y + Math.sin(koi.a) * 9 * U }, C = [nose, ...L, ...R];
+  const body = new Path2D();
+  C.forEach((q, i) => { const m = C[(i + 1) % C.length], x = (q.x + m.x) / 2, y = (q.y + m.y) / 2; if (!i) body.moveTo((C[C.length - 1].x + q.x) / 2, (C[C.length - 1].y + q.y) / 2); body.quadraticCurveTo(q.x, q.y, x, y); });
+  body.closePath();
+  const g = ctx.createLinearGradient(nose.x, nose.y, tl.x, tl.y);
+  g.addColorStop(0, '#ffe9f5'); g.addColorStop(.3, '#ffd0e8'); g.addColorStop(.62, '#ff9fd2'); g.addColorStop(1, '#7fe6ff');
+  ctx.fillStyle = g; ctx.fill(body);
+  ctx.save(); ctx.clip(body);
+  // Пятна, как у настоящих кои
+  ctx.fillStyle = '#ff2f8f';
+  for (const [i, sd, r] of [[0, .2, 8.5], [2, -.5, 9.8], [3, .7, 8], [5, -.2, 8.6], [7, .4, 5.6]]) { ctx.beginPath(); ctx.arc(P[i].x + N[i].x * sd * Wd[i] * U, P[i].y + N[i].y * sd * Wd[i] * U, r * U, 0, 7); ctx.fill(); }
+  ctx.restore();
+  ctx.strokeStyle = 'rgba(130,236,255,.9)'; ctx.lineWidth = 1.3 * U; ctx.stroke(body);
+  // Глаза и усы
+  ctx.fillStyle = '#0a0716';
+  for (const sd of [1, -1]) { ctx.beginPath(); ctx.arc(koi.x + Math.cos(koi.a + sd * .95) * 6.4 * U, koi.y + Math.sin(koi.a + sd * .95) * 6.4 * U, 1.7 * U, 0, 7); ctx.fill(); }
+  ctx.strokeStyle = 'rgba(255,190,226,.85)'; ctx.lineWidth = U;
+  for (const sd of [1, -1]) { const a = koi.a + sd * (.7 + Math.sin(t * 5) * .12); ctx.beginPath(); ctx.moveTo(nose.x, nose.y); ctx.quadraticCurveTo(nose.x + Math.cos(a) * 9 * U, nose.y + Math.sin(a) * 9 * U, nose.x + Math.cos(a + sd * .5) * 15 * U, nose.y + Math.sin(a + sd * .5) * 15 * U); ctx.stroke(); }
+  ctx.globalAlpha = 1;
+}
+function draw() {
+  ctx.save();
+  if (shake > 0) ctx.translate((Math.random() - .5) * 8 * shake, (Math.random() - .5) * 8 * shake);
+  drawPond();
+  if (!koi) { ctx.restore(); return; }
+  ctx.translate(S.x, S.y);
+  for (const r of ripples) {
+    ctx.strokeStyle = `rgba(${r.c},${(1 - r.r / r.max) * 0.7})`; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, 7); ctx.stroke();
+  }
+  for (const L of lights) {
+    const a = Math.min(1, L.life / 1.2), c = L.c || GOLD, r = (7 + Math.sin(L.ph) * 1.5) * U;
+    glow(L.x, L.y, r * 5, c, a);
+    ctx.fillStyle = `rgba(${c},${a * .8})`;
+    for (let k = 0; k < 6; k++) { const q = k * 1.047 + L.ph * .15; ctx.beginPath(); ctx.ellipse(L.x + Math.cos(q) * r * .7, L.y + Math.sin(q) * r * .7, r * .75, r * .36, q, 0, 7); ctx.fill(); }
+    ctx.fillStyle = `rgba(255,252,240,${a})`; ctx.beginPath(); ctx.arc(L.x, L.y, r * .5, 0, 7); ctx.fill();
+  }
+  for (const n of nets) {
+    if (n.warn > 0) {
+      // Предупреждение: красное свечение у края, откуда придёт сеть
+      const ex = Math.max(0, Math.min(S.w, n.x)), ey = Math.max(0, Math.min(S.h, n.y));
+      ctx.fillStyle = `rgba(255,70,90,${0.25 + 0.25 * Math.sin(n.warn * 20)})`;
+      ctx.beginPath(); ctx.arc(ex, ey, n.r * 0.7, 0, 7); ctx.fill();
+      continue;
+    }
+    ctx.save(); ctx.beginPath(); ctx.arc(n.x, n.y, n.r, 0, 7); ctx.clip();
+    ctx.fillStyle = 'rgba(40,20,30,.35)'; ctx.fillRect(n.x - n.r, n.y - n.r, n.r * 2, n.r * 2);
+    ctx.strokeStyle = 'rgba(255,120,140,.7)'; ctx.lineWidth = 1.5;
+    for (let i = -n.r; i <= n.r; i += 12 * U) {
+      ctx.beginPath(); ctx.moveTo(n.x + i, n.y - n.r); ctx.lineTo(n.x + i, n.y + n.r); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(n.x - n.r, n.y + i); ctx.lineTo(n.x + n.r, n.y + i); ctx.stroke();
+    }
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(255,140,160,.9)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(n.x, n.y, n.r, 0, 7); ctx.stroke();
+  }
+  for (const h of hooks) {
+    if (h.ph === 'warn') {
+      ctx.strokeStyle = `rgba(255,90,90,${0.4 + 0.4 * Math.sin(h.k * 25)})`; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(h.x, h.y, 16 * U, 0, 7); ctx.stroke();
+      continue;
+    }
+    const drop = h.ph === 'up' ? h.k / 0.5 : 1;
+    const hx = h.x + Math.sin(h.sway) * 4 * U, hy = -S.y + (h.y + S.y) * drop;
+    ctx.strokeStyle = 'rgba(220,230,240,.6)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(h.x - 30 * U, -S.y); ctx.lineTo(hx, hy - 10 * U); ctx.stroke();
+    ctx.strokeStyle = '#dfe8ef'; ctx.lineWidth = 3 * U;
+    ctx.beginPath(); ctx.moveTo(hx, hy - 10 * U); ctx.lineTo(hx, hy); ctx.arc(hx - 6 * U, hy, 6 * U, 0, Math.PI); ctx.stroke();
+  }
+  for (const s of sparks) { glow(s.x, s.y, 7 * U, s.c, s.life); }
+  drawKoi();
+  drawHud();
+  ctx.restore();
+}
+function drawHud() {
+  ctx.textBaseline = 'top'; ctx.textAlign = 'left';
+  ctx.fillStyle = '#fff'; ctx.font = '700 24px -apple-system,system-ui,sans-serif';
+  ctx.fillText('✦ ' + Math.floor(Number(game.lights) || 0), 12, 10);
+  const m = mult();
+  ctx.font = '600 15px -apple-system,system-ui,sans-serif';
+  ctx.fillStyle = m > 1 ? '#ffd27a' : '#9fc6d4';
+  ctx.fillText((m > 1 ? '×' + m + '  ' : '') + 'streak ' + game.streak, 12, 40);
+  // Жизни — маленькие рыбки
+  const lv = Math.max(0, Math.floor(Number(game.lives) || 0));
+  ctx.fillStyle = '#ff5aae';
+  for (let i = 0; i < Math.min(lv, 8); i++) { ctx.beginPath(); ctx.ellipse(18 + i * 20, 72, 7, 4, 0, 0, 7); ctx.fill(); ctx.beginPath(); ctx.moveTo(11 + i * 20, 72); ctx.lineTo(5 + i * 20, 67); ctx.lineTo(5 + i * 20, 77); ctx.fill(); }
+  if (lv > 8) { ctx.fillStyle = '#fff'; ctx.fillText('+' + (lv - 8), 172, 64); }
+  // Полоска до рассвета
+  const bw = Math.min(160, S.w * 0.35), bx = (S.w - bw) / 2;
+  ctx.fillStyle = 'rgba(255,255,255,.15)'; ctx.fillRect(bx, 18, bw, 6);
+  ctx.fillStyle = '#ff7ac0'; ctx.fillRect(bx, 18, bw * Math.min(1, t / NIGHT), 6);
+  ctx.textAlign = 'center'; ctx.fillStyle = '#9fc6d4'; ctx.font = '12px -apple-system,system-ui,sans-serif';
+  ctx.fillText('dawn', S.w / 2, 28);
+}
+
+// ---------- Главный цикл ----------
+let last = 0;
+function frame(ts) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.05, (ts - last) / 1000 || 0); last = ts;
+  if (innerWidth !== W || innerHeight !== H) resize();   // поворот мог прийти без события resize
+  if (state === 'play') { update(dt); draw(); }
+}
+
+// ---------- Ввод ----------
+function setPtr(e) { ptr.x = e.clientX - S.x; ptr.y = e.clientY - S.y; }
+cv.addEventListener('pointerdown', e => { if (state === 'play') { ptr.on = true; setPtr(e); } });
+cv.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' || ptr.on) { ptr.on = true; setPtr(e); } });
+addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') ptr.on = false; });
+addEventListener('pointercancel', () => { ptr.on = false; });
+addEventListener('keydown', e => {
+  const k = e.key, b = btns();
+  if (b.length) {
+    if (k === 'ArrowUp' || k === 'ArrowLeft') { sel = (sel + b.length - 1) % b.length; markSel(); e.preventDefault(); }
+    else if (k === 'ArrowDown' || k === 'ArrowRight') { sel = (sel + 1) % b.length; markSel(); e.preventDefault(); }
+    else if ((k === 'Enter' || k === ' ') && !e.repeat) { e.preventDefault(); b[sel].click(); }
+    return;
+  }
+  if (k === 'Escape' || k === 'p') { pause(); return; }
+  if (k.startsWith('Arrow') || k === ' ') e.preventDefault();
+  keys[k] = true;
+});
+addEventListener('keyup', e => { keys[e.key] = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; pause(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+
+onBtn('startBtn', () => start(null));
+onBtn('contBtn', () => start(store.run));
+onBtn('resumeBtn', () => { state = 'play'; show(null); });
+onBtn('menuBtn', showMenu);
+onBtn('againBtn', () => start(null));
+onBtn('overMenuBtn', showMenu);
+onBtn('pauseBtn', pause);
+
+resize();
+showMenu();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

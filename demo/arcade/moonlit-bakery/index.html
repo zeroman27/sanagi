@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Moonlit Bakery</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #2a2340; color: #fff6ea; user-select: none; -webkit-user-select: none;
+    font: 16px/1.35 -apple-system, "Segoe UI", system-ui, sans-serif; touch-action: manipulation; }
+  .bg { position: fixed; inset: 0; background: url(cover.jpg) center / cover no-repeat; }
+  .bg::after { content: ""; position: absolute; inset: 0; background: linear-gradient(#2a234033, #2a2340dd 70%); }
+  body.baking .bg::after { background: #2a2340b8; }
+  .screen { position: fixed; inset: 0; display: none; flex-direction: column; gap: 8px;
+    padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+  .screen.on { display: flex; }
+  .center { justify-content: flex-end; align-items: center; text-align: center; padding-bottom: max(40px, env(safe-area-inset-bottom)); }
+  h1 { font: 700 42px/1.05 Georgia, serif; margin: 0 0 8px; color: #ffe0a8; text-shadow: 0 2px 12px #000; }
+  h2 { font: 700 30px Georgia, serif; margin: 0 0 8px; color: #ffe0a8; text-shadow: 0 2px 10px #000; }
+  p { margin: 0 0 10px; text-shadow: 0 1px 6px #000; max-width: 520px; }
+  button { font-family: inherit; font-weight: 700; font-size: 15px; line-height: 1.15; color: #fff; background: #b0577ae0; border: 1px solid #ffd3e288;
+    border-radius: 12px; min-height: 48px; min-width: 120px; padding: 8px 10px; margin: 0; cursor: pointer; }
+  .center button { font-size: 18px; min-width: 160px; margin: 6px; padding: 12px 20px; }
+  button small { display: block; font-weight: 500; font-size: 12px; opacity: .9; margin-top: 2px; }
+  button:disabled { opacity: .45; }
+  button.own, button.own:disabled { background: #4b7a5ad0; opacity: .85; }
+  button.sel, button:focus-visible { outline: 3px solid #ffe0a8; outline-offset: 2px; }
+  button.alt { background: #ffffff22; }
+  #hud { text-align: center; text-shadow: 0 2px 8px #000; }
+  #coins { font: 800 38px/1.1 Georgia, serif; color: #ffd76a; }
+  #rates { font-size: 14px; opacity: .9; }
+  #oven-wrap { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 0; position: relative; }
+  #oven { width: min(52vw, 34vh, 230px); height: min(52vw, 34vh, 230px); min-width: 120px; min-height: 120px; border-radius: 50% 50% 18px 18px;
+    background: radial-gradient(circle at 50% 62%, #ffb347 0 22%, #e2663a 23% 30%, #3b2b2b 31% 60%, #6a4a3a 61%); border: 4px solid #2b1d1d;
+    box-shadow: 0 0 40px #ff9a3c66, inset 0 -10px 0 #0003; padding: 0; min-height: 120px; }
+  #oven.pop { animation: pop .12s; }
+  @keyframes pop { 50% { transform: scale(.94); } }
+  #oven span { display: block; margin-top: 70%; font-size: 14px; color: #ffe0a8; }
+  .bun { position: fixed; width: 26px; height: 18px; border-radius: 50%; pointer-events: none;
+    background: radial-gradient(circle at 40% 35%, #ffe3a3, #d98a3a 60%, #9b5a24); box-shadow: 0 2px 4px #0006; }
+  .coin { position: fixed; pointer-events: none; font-weight: 800; color: #ffd76a; text-shadow: 0 1px 4px #000; animation: rise .9s forwards; }
+  @keyframes rise { to { transform: translateY(-40px); opacity: 0; } }
+  #guests { height: 28px; position: relative; overflow: hidden; }
+  .guest { position: absolute; bottom: 0; width: 18px; height: 26px; border-radius: 9px 9px 4px 4px; background: #1d1830; animation: walk 6s linear forwards; }
+  .guest::before { content: ""; position: absolute; top: 5px; left: 4px; width: 3px; height: 3px; border-radius: 50%; background: #ffe0a8; box-shadow: 7px 0 #ffe0a8; }
+  @keyframes walk { from { left: -20px; } to { left: 100%; } }
+  #ups { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  #moon { width: 100%; margin-top: 8px; background: #e0b84aee; color: #3a2a10; }
+  #moon small { color: #3a2a10; }
+  @media (orientation: landscape) and (max-height: 500px) {
+    #bake.on { display: grid; grid-template-columns: 1fr 1.25fr; grid-template-rows: auto 1fr auto; column-gap: 14px; row-gap: 6px; }
+    #hud { grid-column: 1; grid-row: 1; }
+    #oven-wrap { grid-column: 1; grid-row: 2; }
+    #guests { grid-column: 1; grid-row: 3; }
+    #shopcol { grid-column: 2; grid-row: 1 / 4; display: flex; flex-direction: column; justify-content: center; gap: 8px; }
+    #ups { grid-template-columns: 1fr 1fr; }
+    #moon { margin-top: 0; }
+    #coins { font-size: 30px; }
+    #oven { width: min(40vh, 160px); height: min(40vh, 160px); min-width: 110px; min-height: 110px; }
+    h1 { font-size: 34px; }
+    .center { padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+  }
+</style>
+</head>
+<body>
+<div class="bg"></div>
+
+<div id="title" class="screen center on">
+  <h1>Moonlit Bakery</h1>
+  <p>The town only wakes at night. Bake buns, sell them to moonlit guests, and save up for the legendary Moon Cake.</p>
+  <div><button id="btnContinue" class="alt">Continue</button><button id="btnStart">Start</button></div>
+</div>
+
+<div id="bake" class="screen">
+  <div id="hud"><div id="coins">0</div><div id="rates"></div></div>
+  <div id="oven-wrap"><button id="oven" aria-label="Bake"><span>tap to bake</span></button></div>
+  <div id="guests"></div>
+  <div id="shopcol">
+    <div id="ups"></div>
+    <button id="moon">Moon Cake<small>5 000 coins · finish the night</small></button>
+  </div>
+</div>
+
+<div id="end" class="screen center">
+  <h2>The Moon Cake Is Ready</h2>
+  <p id="endText"></p>
+  <p id="endBest"></p>
+  <div><button id="btnAgain">Play again</button></div>
+</div>
+
+<script>
+// Moonlit Bakery — ленивая пекарня: тап по печи печёт булочки, гости их покупают, цель — Moon Cake за 5000.
+const KEY = 'arcade-moonlit-bakery';
+const $ = id => document.getElementById(id);
+const MOON_CAKE = 5000;
+
+// Улучшения покупаются один раз; меняют только perTap и perSecond в window.game
+const UPGRADES = [
+  { id: 'trays', name: 'Bigger Trays', cost: 40, info: '+1 per tap', buy: g => { g.perTap += 1; } },
+  { id: 'cat', name: 'Cat Helper', cost: 120, info: '+2 buns/sec', buy: g => { g.perSecond += 2; } },
+  { id: 'oven2', name: 'Second Oven', cost: 350, info: '+3 tap, +3/sec', buy: g => { g.perTap += 3; g.perSecond += 3; } },
+  { id: 'sugar', name: 'Moon Sugar', cost: 800, info: 'everything ×2', buy: g => { g.perTap *= 2; g.perSecond *= 2; } },
+  { id: 'owls', name: 'Owl Delivery', cost: 1600, info: '+15 buns/sec', buy: g => { g.perSecond += 15; } },
+  { id: 'star', name: 'Starlight Oven', cost: 2800, info: '+10 tap, +20/sec', buy: g => { g.perTap += 10; g.perSecond += 20; } },
+];
+
+const FRESH = { coins: 0, buns: 0, perTap: 1, perSecond: 0, moonCake: false };
+window.game = { ...FRESH };
+let store = load();
+let owned = {}, time = 0, shown = 0, running = false, last = 0, lastTap = 0, sel = 0, guestT = 0, saveT = 0, soldAcc = 0, coinT = 0;
+
+function load() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} }
+const num = k => +window.game[k] || 0;
+const fmt = n => Math.floor(n).toLocaleString('en-US');
+function screen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
+  document.body.classList.toggle('baking', id === 'bake');
+  sel = 0; mark();
+}
+
+function buildShop() {
+  $('ups').innerHTML = '';
+  UPGRADES.forEach(u => {
+    const b = document.createElement('button');
+    b.id = 'up-' + u.id;
+    b.onclick = () => buy(u);
+    $('ups').appendChild(b);
+  });
+}
+function buy(u) {
+  const g = window.game;
+  if (owned[u.id] || num('coins') < u.cost) return;
+  g.coins = num('coins') - u.cost;
+  g.perTap = num('perTap'); g.perSecond = num('perSecond');
+  u.buy(g); owned[u.id] = true;
+  persist(); render();
+}
+
+// Тап по печи: булочки + летящая булочка; не чаще 15 раз в секунду
+function bake() {
+  const now = performance.now();
+  if (!running || now - lastTap < 66) return;
+  lastTap = now;
+  window.game.buns = num('buns') + num('perTap');
+  $('oven').classList.remove('pop'); void $('oven').offsetWidth; $('oven').classList.add('pop');
+  flyBun();
+}
+function flyBun() {
+  if (document.querySelectorAll('.bun').length > 24) return;
+  const o = $('oven').getBoundingClientRect(), gz = $('guests').getBoundingClientRect();
+  const el = document.createElement('div'); el.className = 'bun';
+  el.style.left = o.left + o.width / 2 - 13 + 'px'; el.style.top = o.top + o.height * .55 + 'px';
+  document.body.appendChild(el);
+  const dx = (Math.random() - .5) * o.width, dy = gz.top - o.top - o.height * .55;
+  el.animate([{ transform: 'translate(0,0) scale(1)' }, { transform: `translate(${dx * .6}px,${-60}px) scale(1.2)`, offset: .4 },
+    { transform: `translate(${dx}px,${dy}px) scale(.6)`, opacity: .2 }], { duration: 700, easing: 'ease-in' }).onfinish = () => el.remove();
+}
+function coinPop(n) {
+  const gz = $('guests').getBoundingClientRect();
+  const el = document.createElement('div'); el.className = 'coin'; el.textContent = '+' + fmt(n);
+  el.style.left = gz.left + 20 + Math.random() * Math.max(40, gz.width - 80) + 'px'; el.style.top = gz.top - 10 + 'px';
+  document.body.appendChild(el); setTimeout(() => el.remove(), 900);
+}
+
+// Главный цикл: печь сама, гости покупают, монеты «бегут» к настоящему числу
+function loop(t) {
+  requestAnimationFrame(loop);
+  const dt = Math.min(.25, (t - last) / 1000 || 0); last = t;
+  if (!running || document.hidden) return;
+  const g = window.game;
+  time += dt;
+  g.buns = num('buns') + num('perSecond') * dt;
+  const sell = Math.min(num('buns'), (3 + num('perSecond') * 1.2 + num('buns') * .6) * dt);
+  g.buns = num('buns') - sell; g.coins = num('coins') + sell;
+  soldAcc += sell; coinT += dt;
+  if (coinT > .5) { if (soldAcc >= 1) coinPop(soldAcc); soldAcc = 0; coinT = 0; }
+  guestT -= dt;
+  if (guestT <= 0) { guestT = Math.max(.5, 3 - num('perSecond') / 15); spawnGuest(); }
+  saveT += dt;
+  if (saveT > 2) { saveT = 0; persist(); }
+  shown += (num('coins') - shown) * Math.min(1, dt * 8);
+  if (Math.abs(num('coins') - shown) < .5) shown = num('coins');
+  render();
+}
+function spawnGuest() {
+  if ($('guests').children.length > 6) return;
+  const el = document.createElement('div'); el.className = 'guest';
+  el.style.animationDuration = 4 + Math.random() * 3 + 's'; el.style.height = 20 + Math.random() * 8 + 'px';
+  el.onanimationend = () => el.remove();
+  $('guests').appendChild(el);
+}
+
+// Интерфейс читает числа из window.game каждый кадр
+function render() {
+  if (window.game.moonCake && running) { finish(); return; }
+  $('coins').textContent = '● ' + fmt(shown);
+  $('rates').textContent = `${fmt(num('buns'))} buns on the counter · ${fmt(num('perTap'))} per tap · ${fmt(num('perSecond'))}/sec`;
+  UPGRADES.forEach(u => {
+    const b = $('up-' + u.id);
+    const html = `${u.name}<small>${owned[u.id] ? 'owned' : fmt(u.cost) + ' · ' + u.info}</small>`;
+    if (b.innerHTML !== html) b.innerHTML = html;
+    b.classList.toggle('own', !!owned[u.id]);
+    b.disabled = !!owned[u.id] || num('coins') < u.cost;
+  });
+  $('moon').disabled = num('coins') < MOON_CAKE;
+  $('moon').lastElementChild.textContent = num('coins') >= MOON_CAKE ? 'ready! bake it now' : `${fmt(MOON_CAKE)} coins · ${Math.min(99, Math.floor(num('coins') / MOON_CAKE * 100))}%`;
+}
+
+function persist() { store.save = { game: { ...window.game }, owned, time }; save(); }
+
+function start(fromSave) {
+  const s = fromSave && store.save;
+  window.game = { ...FRESH, ...(s ? s.game : {}) };
+  owned = s ? { ...s.owned } : {}; time = s ? s.time || 0 : 0; shown = num('coins');
+  running = true; screen('bake'); render(); sel = 0; mark();
+}
+
+function finish() {
+  running = false;
+  document.querySelectorAll('.bun, .coin').forEach(el => el.remove());
+  window.game.moonCake = true;
+  const secs = Math.round(time);
+  store.best = store.best ? Math.min(store.best, secs) : secs;
+  delete store.save; save();
+  const mmss = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  $('endText').textContent = `The whole town gathers under the moon to share a slice. You baked the Moon Cake in ${mmss(secs)}.`;
+  $('endBest').textContent = `Best time: ${mmss(store.best)}`;
+  screen('end');
+}
+
+$('oven').addEventListener('pointerdown', e => { e.preventDefault(); bake(); });
+$('oven').addEventListener('click', e => { if (e.detail === 0) bake(); });
+$('moon').onclick = () => { if (num('coins') >= MOON_CAKE) { window.game.coins = num('coins') - MOON_CAKE; finish(); } };
+$('btnStart').onclick = () => start(false);
+$('btnContinue').onclick = () => start(true);
+$('btnAgain').onclick = () => { screen('title'); titleButtons(); };
+function titleButtons() { $('btnContinue').style.display = store.save ? '' : 'none'; sel = store.save ? 0 : 1; mark(); }
+
+// Клавиатура и экранный геймпад: стрелки — выбрать кнопку (печь первая), пробел/Enter — нажать
+const visible = () => [...document.querySelectorAll('.screen.on button')].filter(b => b.offsetParent);
+function mark() { const v = visible(); v.forEach((b, i) => b.classList.toggle('sel', i === Math.min(sel, v.length - 1))); }
+document.addEventListener('keydown', e => {
+  const k = e.key, v = visible();
+  if (k === ' ' || k === 'Enter' || k.startsWith('Arrow')) e.preventDefault();
+  if (!v.length) return;
+  sel = Math.min(sel, v.length - 1);
+  const cols = $('bake').classList.contains('on') ? 2 : 1;
+  // В пекарне: печь — 0, улучшения сеткой 2×3, Moon Cake — последняя
+  if (k === 'ArrowRight') sel = (sel + 1) % v.length;
+  else if (k === 'ArrowLeft') sel = (sel + v.length - 1) % v.length;
+  else if (k === 'ArrowDown') sel = sel === 0 ? 1 : Math.min(v.length - 1, sel + cols);
+  else if (k === 'ArrowUp') sel = sel <= cols ? 0 : sel - cols;
+  else if (k === ' ' || k === 'Enter') { const b = v[sel]; if (b === $('oven')) bake(); else if (!b.disabled) b.click(); }
+  mark();
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden && running) persist(); });
+
+buildShop();
+titleButtons();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

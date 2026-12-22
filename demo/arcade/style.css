@@ -1,0 +1,30 @@
+:root{color-scheme:dark;--bg:#0c0f1a;--card:#161b2c;--line:#262d45;--text:#f3f1ea;--dim:#a4abc4;--glow:#ffcf7a}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1200px 500px at 50% -120px,#33264f 0,transparent 70%),var(--bg);color:var(--text);font:17px/1.5 -apple-system,system-ui,"Segoe UI",sans-serif}
+a{color:var(--glow);text-decoration:none}
+header,main,footer{max-width:1060px;margin:0 auto;padding:0 18px}
+header{padding-top:26px;padding-bottom:10px}
+.brand{font:800 26px/1.1 Georgia,"Times New Roman",serif;color:var(--text)}
+.brand i{color:var(--glow);font-style:normal}
+.motto{margin:6px 0 0;color:var(--dim)}
+.games{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:18px;margin:22px 0 40px}
+.game{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.game img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover}
+.game h2{font-size:17px;line-height:1.25;margin:11px 13px 4px;color:var(--text)}
+.game p{margin:0 13px 8px;color:var(--dim);font-size:14px;line-height:1.4}
+.meta{display:flex;gap:6px;flex-wrap:wrap;margin:0 13px 14px}
+.tag{font-size:12px;padding:2px 9px;border-radius:20px;background:#232a42;color:var(--dim)}
+.page{display:grid;gap:22px;margin:18px 0 40px}
+.page .cover{width:100%;max-height:560px;object-fit:cover;border-radius:22px}
+.page h1{font:800 34px/1.1 Georgia,"Times New Roman",serif;margin:0}
+.lead{font-size:19px;color:var(--dim);margin:6px 0 0}
+.go{display:flex;gap:12px;flex-wrap:wrap;margin:4px 0}
+.button{display:inline-block;padding:13px 22px;border-radius:14px;font-weight:700;background:var(--glow);color:#20160a}
+.button.second{background:#232a42;color:var(--text)}
+.shots{display:flex;gap:12px;overflow-x:auto}
+.shots img{height:300px;border-radius:14px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;margin:0}
+dt{color:var(--dim)}dd{margin:0}
+h2.sub{font-size:20px;margin:6px 0 0}
+footer{color:var(--dim);font-size:14px;padding-bottom:40px;border-top:1px solid var(--line);padding-top:18px}
+@media(min-width:760px){.page{grid-template-columns:320px 1fr}}
