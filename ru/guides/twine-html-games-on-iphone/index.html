@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Игры Twine и HTML на iPhone без интернета</title>
+  <meta name="description" content="Скачали игру на Twine или HTML, а iPhone показывает только превью? Как запустить zip или .html офлайн и почему Safari теряет сохранения.">
+  <link rel="canonical" href="https://zeroman27.github.io/sanagi/ru/guides/twine-html-games-on-iphone/">
+  <link rel="alternate" hreflang="en" href="https://zeroman27.github.io/sanagi/guides/twine-html-games-on-iphone/">
+  <link rel="alternate" hreflang="ru" href="https://zeroman27.github.io/sanagi/ru/guides/twine-html-games-on-iphone/">
+  <link rel="alternate" hreflang="x-default" href="https://zeroman27.github.io/sanagi/guides/twine-html-games-on-iphone/">
+  <meta name="apple-itunes-app" content="app-id=6845595642, affiliate-data=pt=128848143&amp;ct=site-twine&amp;mt=8">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Sanagi">
+  <meta property="og:title" content="Игры Twine и HTML на iPhone без интернета">
+  <meta property="og:description" content="Скачали игру на Twine или HTML, а iPhone показывает только превью? Как запустить zip или .html офлайн и почему Safari теряет сохранения.">
+  <meta property="og:url" content="https://zeroman27.github.io/sanagi/ru/guides/twine-html-games-on-iphone/">
+  <meta property="og:image" content="https://zeroman27.github.io/sanagi/guides/img/og-twine-html-games-on-iphone-ru.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:locale" content="ru_RU">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/png" href="../../../guides/img/icon.png">
+  <link rel="apple-touch-icon" href="../../../guides/img/icon.png">
+  <link rel="stylesheet" href="../../../style.css">
+  <script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "FAQPage",
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "Sanagi бесплатный?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Да. Искать, скачивать и играть можно бесплатно, без рекламы и аккаунта. Sanagi Pro — покупка по желанию: «Изменить игру», перевод, ускорение и дополнительные значки."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Работает ли это с itch.io?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Да, попробуйте. Откройте страницу игры во вкладке «Браузер». Игры с файлом для скачивания можно поставить и играть без интернета. Тем, что идут только на странице, нужен интернет."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Можно открыть один файл .html?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Да. Нажмите + в «Библиотеке» и выберите файл. Если рядом лежат папки с картинками или звуком, берите всю папку или архив."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Какие форматы Twine подходят?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "SugarCube, Harlowe, Chapbook и другие, которые сохраняются в HTML. Быстрое сохранение работает только в SugarCube."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "А на iPad работает?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Да, на iPhone и iPad с iOS 26 или iPadOS 26 и новее."
+     }
+    }
+   ]
+  },
+  {
+   "@type": "SoftwareApplication",
+   "name": "Sanagi",
+   "operatingSystem": "iOS 26, iPadOS 26",
+   "applicationCategory": "GameApplication",
+   "url": "https://zeroman27.github.io/sanagi/",
+   "image": "https://zeroman27.github.io/sanagi/guides/img/icon.png",
+   "installUrl": "https://apps.apple.com/app/id6845595642",
+   "inLanguage": "ru",
+   "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "Sanagi",
+     "item": "https://zeroman27.github.io/sanagi/ru/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Инструкции",
+     "item": "https://zeroman27.github.io/sanagi/ru/guides/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "Как играть в игры Twine и HTML на iPhone без интернета",
+     "item": "https://zeroman27.github.io/sanagi/ru/guides/twine-html-games-on-iphone/"
+    }
+   ]
+  }
+ ]
+}
+  </script>
+</head>
+<body>
+  <div class="wrap guide">
+    <div class="page-header">
+      <p class="app"><a href="../../../ru/index.html">Sanagi</a> · <a href="../">Инструкции</a></p>
+      <h1>Как играть в игры Twine и HTML на iPhone без интернета</h1>
+      <p class="updated">Пишет разработчик Sanagi, учитывайте это. Обновлено <time datetime="2026-12-23">23 декабря 2026</time>.</p>
+    </div>
+
+    <p class="lead">На сайте игры Twine и HTML идут прямо в Safari, а скачанную он толком не запустит: «Файлы» покажут превью или просто архив. Нужен плеер. Sanagi бесплатный, открывает архив, папку или один файл .html, работает без интернета и хранит сохранения каждой игры отдельно.</p>
+    <p class="cta"><a class="store" href="https://apps.apple.com/app/apple-store/id6845595642?pt=128848143&amp;ct=site-twine&amp;mt=8">Скачать бесплатно в App Store</a><span class="need">iPhone и iPad, iOS 26 и новее. В странах ЕС пока недоступно.</span></p>
+
+    <h2>По шагам</h2>
+    <ol class="steps">
+      <li>Установите Sanagi из App Store. Приложение бесплатное, аккаунт не нужен.</li>
+      <li>Во вкладке <strong>Браузер</strong> откройте страницу игры и нажмите «Скачать». Файл уже на iPhone? Нажмите <strong>+</strong> в <strong>Библиотеке</strong> и выберите .html, архив или всю папку.</li>
+      <li>Дождитесь файла в <strong>Загрузках</strong>. Sanagi сам распакует архив, определит движок и поставит игру в <strong>Библиотеку</strong>.</li>
+      <li>Нажмите <strong>Играть</strong>. Текст подгоняется под телефон, а играм с клавиатурой достаются экранные кнопки.</li>
+    </ol>
+    <div class="shots">
+      <figure><img src="../../../guides/img/play.webp" width="300" height="652" loading="lazy" decoding="async" alt="Lumen Bay, наша бесплатная история на Twine"><figcaption>Lumen Bay, наша бесплатная история на Twine</figcaption></figure>
+      <figure><img src="../../../guides/img/browser-ru.webp" width="300" height="652" loading="lazy" decoding="async" alt="Вкладка «Браузер»: откройте страницу игры и нажмите «Скачать»"><figcaption>Вкладка «Браузер»: откройте страницу игры и нажмите «Скачать»</figcaption></figure>
+    </div>
+    <p>Хотите сначала попробовать? <a href="../../../demo/">Lumen Bay и Lantern Drift</a> — наши бесплатные игры. А во вкладке <strong>Игры</strong> внутри Sanagi больше 300 бесплатных историй, почти все на Twine и на английском.</p>
+    <h2>Почему Safari теряет сохранения</h2>
+    <p>Браузерные игры обычно сохраняются в памяти самого браузера. Safari может стереть её <a href="https://webkit.org/tracking-prevention/">через семь дней</a>, если вы не заходили на сайт. Игры, встроенные в чужую страницу, теряют сохранения и раньше, а частные вкладки не хранят ничего. Если удобнее играть на сайте, добавьте страницу на экран «Домой»: там правило семи дней не действует.</p>
+    <p>У каждой игры свои сохранения, они лежат на iPhone. Чтобы была копия, откройте <strong>Настройки → Сохранения в облаке</strong> и выберите папку в «Файлах», например в iCloud Drive. Сохранения копируются туда после каждой игры, а на другом iPhone или iPad вернутся, когда вы поставите ту же игру.</p>
+    <h2>Что пригодится в игре</h2>
+    <ul>
+      <li><strong>Быстрое сохранение</strong> для историй на SugarCube, бесплатно.</li>
+      <li><strong>Перевод</strong> текста на язык телефона (Pro).</li>
+      <li><strong>Изменить игру</strong>: деньги, энергия и другие значения по именам (Pro).</li>
+    </ul>
+    <h2>Что не заработает</h2>
+    <ul>
+      <li>Играм, которые берут содержимое с сервера, интернет нужен и после скачивания.</li>
+      <li>Программы для Windows и Mac, в том числе ПК-версии игр на Unity.</li>
+      <li>Страницы под широкий монитор могут быть мелкими. Поверните телефон.</li>
+      <li>Некоторые игры просто ломаются. Если ваша не пошла, напишите название на <a href="mailto:sanagi.app@icloud.com">sanagi.app@icloud.com</a>, я посмотрю.</li>
+    </ul>
+
+    <h2>Вопросы</h2>
+    <dl class="faq">
+      <dt>Sanagi бесплатный?</dt>
+      <dd>Да. Искать, скачивать и играть можно бесплатно, без рекламы и аккаунта. Sanagi Pro — покупка по желанию: «Изменить игру», перевод, ускорение и дополнительные значки.</dd>
+      <dt>Работает ли это с itch.io?</dt>
+      <dd>Да, попробуйте. Откройте страницу игры во вкладке «Браузер». Игры с файлом для скачивания можно поставить и играть без интернета. Тем, что идут только на странице, нужен интернет.</dd>
+      <dt>Можно открыть один файл .html?</dt>
+      <dd>Да. Нажмите + в «Библиотеке» и выберите файл. Если рядом лежат папки с картинками или звуком, берите всю папку или архив.</dd>
+      <dt>Какие форматы Twine подходят?</dt>
+      <dd>SugarCube, Harlowe, Chapbook и другие, которые сохраняются в HTML. Быстрое сохранение работает только в SugarCube.</dd>
+      <dt>А на iPad работает?</dt>
+      <dd>Да, на iPhone и iPad с iOS 26 или iPadOS 26 и новее.</dd>
+    </dl>
+    <p class="cta"><a class="store" href="https://apps.apple.com/app/apple-store/id6845595642?pt=128848143&amp;ct=site-twine&amp;mt=8">Скачать бесплатно в App Store</a><span class="need">iPhone и iPad, iOS 26 и новее. В странах ЕС пока недоступно.</span></p>
+
+    <h2>Другие инструкции</h2>
+    <ul class="guides">
+      <li><a href="../renpy-on-iphone/">Как играть в игры Ren'Py на iPhone</a><span>ПК-версия визуальной новеллы на телефоне, без компьютера.</span></li>
+      <li><a href="../rpg-maker-mv-mz-on-iphone/">Как играть в игры RPG Maker MV и MZ на iPhone</a><span>Архив для ПК, экранный геймпад, быстрое сохранение. И как отличить MV от XP.</span></li>
+      <li><a href="../joiplay-alternative-for-iphone/">Есть ли JoiPlay для iPhone?</a><span>Нет, только для Android. Что работает на iPhone вместо него, по движкам.</span></li>
+      <li><a href="../flash-games-on-iphone/">Как играть во флеш-игры на iPhone</a><span>Запустить старый .swf без интернета или понять, почему он не идёт.</span></li>
+      <li><a href="../text-adventures-on-iphone/">Как играть в текстовые квесты на iPhone</a><span>Каким бесплатным приложением открыть .qsp, .quest, .html и .z8.</span></li>
+    </ul>
+
+    <div class="page-footer">
+      <div class="links">
+        <a href="../../../ru/index.html">Поддержка</a>
+        <a href="../../../ru/games/">Бесплатные игры</a>
+        <a href="../../../ru/privacy.html">Политика конфиденциальности</a>
+        <a href="../../../guides/twine-html-games-on-iphone/" hreflang="en">English</a>
+      </div>
+      <p>Twine и itch.io принадлежат своим командам, с Sanagi они не связаны.</p>
+      <p>Sanagi</p>
+    </div>
+  </div>
+</body>
+</html>

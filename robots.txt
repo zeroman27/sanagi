@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://zeroman27.github.io/sanagi/sitemap.xml

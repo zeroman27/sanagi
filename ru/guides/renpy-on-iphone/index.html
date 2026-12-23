@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Как играть в игры Ren&#x27;Py на iPhone без интернета</title>
+  <meta name="description" content="Визуальные новеллы на Ren&#x27;Py обычно выходят для ПК, Mac и Android. Как запустить ПК-версию на iPhone и iPad офлайн, какой файл качать и что не заработает.">
+  <link rel="canonical" href="https://zeroman27.github.io/sanagi/ru/guides/renpy-on-iphone/">
+  <link rel="alternate" hreflang="en" href="https://zeroman27.github.io/sanagi/guides/renpy-on-iphone/">
+  <link rel="alternate" hreflang="ru" href="https://zeroman27.github.io/sanagi/ru/guides/renpy-on-iphone/">
+  <link rel="alternate" hreflang="x-default" href="https://zeroman27.github.io/sanagi/guides/renpy-on-iphone/">
+  <meta name="apple-itunes-app" content="app-id=6845595642, affiliate-data=pt=128848143&amp;ct=site-renpy&amp;mt=8">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Sanagi">
+  <meta property="og:title" content="Как играть в игры Ren&#x27;Py на iPhone без интернета">
+  <meta property="og:description" content="Визуальные новеллы на Ren&#x27;Py обычно выходят для ПК, Mac и Android. Как запустить ПК-версию на iPhone и iPad офлайн, какой файл качать и что не заработает.">
+  <meta property="og:url" content="https://zeroman27.github.io/sanagi/ru/guides/renpy-on-iphone/">
+  <meta property="og:image" content="https://zeroman27.github.io/sanagi/guides/img/og-renpy-on-iphone-ru.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:locale" content="ru_RU">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/png" href="../../../guides/img/icon.png">
+  <link rel="apple-touch-icon" href="../../../guides/img/icon.png">
+  <link rel="stylesheet" href="../../../style.css">
+  <script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "FAQPage",
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "Sanagi бесплатный?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Да. Искать, скачивать и играть можно бесплатно, без рекламы и аккаунта. Sanagi Pro — покупка по желанию: «Изменить игру», перевод, ускорение и дополнительные значки."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Нужен ли компьютер или джейлбрейк?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Нет. Игра скачивается прямо на iPhone, а Sanagi — обычное приложение из App Store."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Можно продолжить с сохранения на ПК?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Нет, сохранения Ren'Py с компьютера Sanagi не читает. Между вашими iPhone и iPad они переносятся через папку в «Файлах»."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Переведёт ли Sanagi новеллу на русский?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Игры на Ren'Py — нет. Перевод входит в Pro и работает в играх HTML, Twine и RPG Maker MV и MZ."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "А на iPad работает?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Да, на iPhone и iPad с iOS 26 или iPadOS 26 и новее."
+     }
+    }
+   ]
+  },
+  {
+   "@type": "SoftwareApplication",
+   "name": "Sanagi",
+   "operatingSystem": "iOS 26, iPadOS 26",
+   "applicationCategory": "GameApplication",
+   "url": "https://zeroman27.github.io/sanagi/",
+   "image": "https://zeroman27.github.io/sanagi/guides/img/icon.png",
+   "installUrl": "https://apps.apple.com/app/id6845595642",
+   "inLanguage": "ru",
+   "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "Sanagi",
+     "item": "https://zeroman27.github.io/sanagi/ru/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Инструкции",
+     "item": "https://zeroman27.github.io/sanagi/ru/guides/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "Как играть в игры Ren'Py на iPhone",
+     "item": "https://zeroman27.github.io/sanagi/ru/guides/renpy-on-iphone/"
+    }
+   ]
+  }
+ ]
+}
+  </script>
+</head>
+<body>
+  <div class="wrap guide">
+    <div class="page-header">
+      <p class="app"><a href="../../../ru/index.html">Sanagi</a> · <a href="../">Инструкции</a></p>
+      <h1>Как играть в игры Ren'Py на iPhone</h1>
+      <p class="updated">Пишет разработчик Sanagi, учитывайте это. Обновлено <time datetime="2026-12-23">23 декабря 2026</time>.</p>
+    </div>
+
+    <p class="lead">Сам iPhone не откроет ни ПК-версию, ни версию для Android, нужен плеер. Sanagi — бесплатный: скачайте в нём архив для ПК, нажмите «Играть», и игра пойдёт без интернета. Подходят Ren'Py 6, 7 и 8. Если у автора есть версия для iPhone в App Store, берите её: она сделана под ваш экран.</p>
+    <p class="cta"><a class="store" href="https://apps.apple.com/app/apple-store/id6845595642?pt=128848143&amp;ct=site-renpy&amp;mt=8">Скачать бесплатно в App Store</a><span class="need">iPhone и iPad, iOS 26 и новее. В странах ЕС пока недоступно.</span></p>
+
+    <h2>По шагам</h2>
+    <ol class="steps">
+      <li>Установите Sanagi из App Store. Приложение бесплатное, аккаунт не нужен.</li>
+      <li>Откройте вкладку <strong>Браузер</strong>, зайдите на страницу игры и скачайте версию для ПК. Архив уже есть? Нажмите <strong>+</strong> в <strong>Библиотеке</strong> и выберите его в «Файлах».</li>
+      <li>Дождитесь файла в <strong>Загрузках</strong>. Sanagi сам распакует архив, определит движок и поставит игру в <strong>Библиотеку</strong>.</li>
+      <li>Нажмите <strong>Играть</strong>. Первый запуск дольше обычного: Sanagi готовит игру для телефона. Это делается один раз.</li>
+    </ol>
+    <div class="shots">
+      <figure><img src="../../../guides/img/browser-ru.webp" width="300" height="652" loading="lazy" decoding="async" alt="Вкладка «Браузер»: откройте страницу игры и нажмите «Скачать»"><figcaption>Вкладка «Браузер»: откройте страницу игры и нажмите «Скачать»</figcaption></figure>
+      <figure><img src="../../../guides/img/play.webp" width="300" height="652" loading="lazy" decoding="async" alt="История в Sanagi. Это наша демо-игра Lumen Bay, она сделана на Twine"><figcaption>История в Sanagi. Это наша демо-игра Lumen Bay, она сделана на Twine</figcaption></figure>
+    </div>
+    <h2>Какой файл качать</h2>
+    <div class="scroll"><table>
+      <thead><tr><th scope="col">Версия на странице</th><th scope="col">Подойдёт?</th></tr></thead>
+      <tbody>
+        <tr><td>PC, Windows, Linux (zip)</td><td>Да, лучший вариант</td></tr>
+        <tr><td>Mac (zip)</td><td>Да</td></tr>
+        <tr><td>Web</td><td>Да. Пока есть интернет, можно играть и прямо на странице</td></tr>
+        <tr><td>Android (apk)</td><td>Если есть версия для ПК, берите её</td></tr>
+      </tbody>
+    </table></div>
+    <p>Если версий на странице несколько, Sanagi подскажет, какую взять.</p>
+    <h2>Что не заработает</h2>
+    <ul>
+      <li>Игры, которым нужны дополнительные компоненты Windows. Sanagi запускает саму историю, а не программы для Windows.</li>
+      <li>Архивы с паролем: их Sanagi пока не открывает.</li>
+      <li>Часть видео в старых форматах, например .ogv.</li>
+      <li>Очень большим играм на старых iPhone может не хватить памяти. Свободное место тоже нужно: архив распаковывается на телефоне.</li>
+      <li>Некоторые игры просто ломаются. Если ваша не пошла, напишите название на <a href="mailto:sanagi.app@icloud.com">sanagi.app@icloud.com</a>, я посмотрю.</li>
+    </ul>
+    <h2>Сохранения</h2>
+    <p>У каждой игры свои сохранения, они лежат на iPhone. Чтобы была копия, откройте <strong>Настройки → Сохранения в облаке</strong> и выберите папку в «Файлах», например в iCloud Drive. Сохранения копируются туда после каждой игры, а на другом iPhone или iPad вернутся, когда вы поставите ту же игру.</p>
+    <p>Сохранения с компьютера в Sanagi не перенести. Историю придётся начать сначала, а быстро дойти до своего места поможет «Пропуск» в самой игре.</p>
+
+    <h2>Вопросы</h2>
+    <dl class="faq">
+      <dt>Sanagi бесплатный?</dt>
+      <dd>Да. Искать, скачивать и играть можно бесплатно, без рекламы и аккаунта. Sanagi Pro — покупка по желанию: «Изменить игру», перевод, ускорение и дополнительные значки.</dd>
+      <dt>Нужен ли компьютер или джейлбрейк?</dt>
+      <dd>Нет. Игра скачивается прямо на iPhone, а Sanagi — обычное приложение из App Store.</dd>
+      <dt>Можно продолжить с сохранения на ПК?</dt>
+      <dd>Нет, сохранения Ren'Py с компьютера Sanagi не читает. Между вашими iPhone и iPad они переносятся через папку в «Файлах».</dd>
+      <dt>Переведёт ли Sanagi новеллу на русский?</dt>
+      <dd>Игры на Ren'Py — нет. Перевод входит в Pro и работает в играх HTML, Twine и RPG Maker MV и MZ.</dd>
+      <dt>А на iPad работает?</dt>
+      <dd>Да, на iPhone и iPad с iOS 26 или iPadOS 26 и новее.</dd>
+    </dl>
+    <p class="cta"><a class="store" href="https://apps.apple.com/app/apple-store/id6845595642?pt=128848143&amp;ct=site-renpy&amp;mt=8">Скачать бесплатно в App Store</a><span class="need">iPhone и iPad, iOS 26 и новее. В странах ЕС пока недоступно.</span></p>
+
+    <h2>Другие инструкции</h2>
+    <ul class="guides">
+      <li><a href="../rpg-maker-mv-mz-on-iphone/">Как играть в игры RPG Maker MV и MZ на iPhone</a><span>Архив для ПК, экранный геймпад, быстрое сохранение. И как отличить MV от XP.</span></li>
+      <li><a href="../twine-html-games-on-iphone/">Как играть в игры Twine и HTML на iPhone без интернета</a><span>Открыть скачанный .html или zip и не терять сохранения.</span></li>
+      <li><a href="../joiplay-alternative-for-iphone/">Есть ли JoiPlay для iPhone?</a><span>Нет, только для Android. Что работает на iPhone вместо него, по движкам.</span></li>
+      <li><a href="../flash-games-on-iphone/">Как играть во флеш-игры на iPhone</a><span>Запустить старый .swf без интернета или понять, почему он не идёт.</span></li>
+      <li><a href="../text-adventures-on-iphone/">Как играть в текстовые квесты на iPhone</a><span>Каким бесплатным приложением открыть .qsp, .quest, .html и .z8.</span></li>
+    </ul>
+
+    <div class="page-footer">
+      <div class="links">
+        <a href="../../../ru/index.html">Поддержка</a>
+        <a href="../../../ru/games/">Бесплатные игры</a>
+        <a href="../../../ru/privacy.html">Политика конфиденциальности</a>
+        <a href="../../../guides/renpy-on-iphone/" hreflang="en">English</a>
+      </div>
+      <p>Ren'Py делает своя команда, с Sanagi она не связана.</p>
+      <p>Sanagi</p>
+    </div>
+  </div>
+</body>
+</html>
