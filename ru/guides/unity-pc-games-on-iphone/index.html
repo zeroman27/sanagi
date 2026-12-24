@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Как играть в ПК-игры на Unity на iPhone</title>
+  <meta name="description" content="Многие компьютерные игры на Unity теперь идут на iPhone и iPad без интернета. Какой файл качать, как понять, пойдёт ли ваша игра, и какие не заработают.">
+  <link rel="canonical" href="https://zeroman27.github.io/sanagi/ru/guides/unity-pc-games-on-iphone/">
+  <link rel="alternate" hreflang="en" href="https://zeroman27.github.io/sanagi/guides/unity-pc-games-on-iphone/">
+  <link rel="alternate" hreflang="ru" href="https://zeroman27.github.io/sanagi/ru/guides/unity-pc-games-on-iphone/">
+  <link rel="alternate" hreflang="x-default" href="https://zeroman27.github.io/sanagi/guides/unity-pc-games-on-iphone/">
+  <meta name="apple-itunes-app" content="app-id=6845595642, affiliate-data=pt=128848143&amp;ct=site-unity&amp;mt=8">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Sanagi">
+  <meta property="og:title" content="Как играть в ПК-игры на Unity на iPhone">
+  <meta property="og:description" content="Многие компьютерные игры на Unity теперь идут на iPhone и iPad без интернета. Какой файл качать, как понять, пойдёт ли ваша игра, и какие не заработают.">
+  <meta property="og:url" content="https://zeroman27.github.io/sanagi/ru/guides/unity-pc-games-on-iphone/">
+  <meta property="og:image" content="https://zeroman27.github.io/sanagi/guides/img/og-unity-pc-games-on-iphone-ru.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:locale" content="ru_RU">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/png" href="../../../guides/img/icon.png">
+  <link rel="apple-touch-icon" href="../../../guides/img/icon.png">
+  <link rel="stylesheet" href="../../../style.css">
+  <script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "FAQPage",
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "Sanagi бесплатный?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Да. Искать, скачивать и играть можно бесплатно, без рекламы и аккаунта. Sanagi Pro — покупка по желанию: «Изменить игру», перевод, ускорение и дополнительные значки."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Нужен ли компьютер или джейлбрейк?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Нет. Игра скачивается прямо на iPhone, а Sanagi — обычное приложение из App Store."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Какие версии Unity подходят?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Я проверял игры на версиях от Unity 4.6 до Unity 6. Важнее не версия, а вид сборки: у Mono шансы хорошие, IL2CPP не пойдёт."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Можно так играть в игры из Steam?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "К Steam приложение не подключается. Подходят игры, которые можно скачать файлом, например со страницы автора."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Работают ли здесь «Изменить игру» и ускорение?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Да, во многих таких играх. И то и другое входит в Sanagi Pro. Чтобы играть, Pro не нужен."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "А на iPad работает?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Да, на iPhone и iPad с iOS 26 или iPadOS 26 и новее."
+     }
+    }
+   ]
+  },
+  {
+   "@type": "SoftwareApplication",
+   "name": "Sanagi",
+   "operatingSystem": "iOS 26, iPadOS 26",
+   "applicationCategory": "GameApplication",
+   "url": "https://zeroman27.github.io/sanagi/",
+   "image": "https://zeroman27.github.io/sanagi/guides/img/icon.png",
+   "installUrl": "https://apps.apple.com/app/id6845595642",
+   "inLanguage": "ru",
+   "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": [
+    {
+     "@type": "ListItem",
+     "position": 1,
+     "name": "Sanagi",
+     "item": "https://zeroman27.github.io/sanagi/ru/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 2,
+     "name": "Инструкции",
+     "item": "https://zeroman27.github.io/sanagi/ru/guides/"
+    },
+    {
+     "@type": "ListItem",
+     "position": 3,
+     "name": "Как играть в ПК-игры на Unity на iPhone",
+     "item": "https://zeroman27.github.io/sanagi/ru/guides/unity-pc-games-on-iphone/"
+    }
+   ]
+  }
+ ]
+}
+  </script>
+</head>
+<body>
+  <div class="wrap guide">
+    <div class="page-header">
+      <p class="app"><a href="../../../ru/index.html">Sanagi</a> · <a href="../">Инструкции</a></p>
+      <h1>Как играть в ПК-игры на Unity на iPhone</h1>
+      <p class="updated">Пишет разработчик Sanagi, учитывайте это. Обновлено <time datetime="2026-12-24">24 декабря 2026</time>.</p>
+    </div>
+
+    <p class="lead">У многих небольших ПК-игр на Unity нет версии для iPhone. Но многие из них на телефоне всё равно пойдут. Sanagi — бесплатный плеер: берёт обычную сборку для Windows, Mac или Linux, один раз её готовит и запускает без интернета. Идут не все: сборки IL2CPP и сетевые игры не заработают, ниже — как это быстро проверить. Если у автора есть версия для iPhone в App Store, берите её.</p>
+    <p class="cta"><a class="store" href="https://apps.apple.com/app/apple-store/id6845595642?pt=128848143&amp;ct=site-unity&amp;mt=8">Скачать бесплатно в App Store</a><span class="need">iPhone и iPad, iOS 26 и новее. В странах ЕС пока недоступно.</span></p>
+
+    <h2>По шагам</h2>
+    <ol class="steps">
+      <li>Установите Sanagi из App Store. Приложение бесплатное, аккаунт не нужен.</li>
+      <li>Откройте вкладку <strong>Браузер</strong>, зайдите на страницу игры и скачайте сборку для Windows. Архив уже есть? Нажмите <strong>+</strong> в <strong>Библиотеке</strong> и выберите его в «Файлах».</li>
+      <li>Если сборка не пойдёт, Sanagi обычно скажет об этом ещё до загрузки: вы увидите причину и слова «Ничего не скачано».</li>
+      <li>Дождитесь файла в <strong>Загрузках</strong> и нажмите <strong>Играть</strong>. Первый запуск дольше обычного: Sanagi готовит игру для телефона. Это делается один раз.</li>
+    </ol>
+    <div class="shots">
+      <figure class="wide"><img src="../../../guides/img/unity.webp" width="620" height="285" loading="lazy" decoding="async" alt="Сборка Finders Keepers для Windows в Sanagi на iPhone. Авторы — участники проекта, лицензия CC BY 4.0"><figcaption>Сборка <a href="https://github.com/nearbycoder/finders-keepers">Finders Keepers</a> для Windows в Sanagi на iPhone. Авторы — участники проекта, лицензия CC BY 4.0</figcaption></figure>
+    </div>
+    <h2>Пойдёт ли ваша игра</h2>
+    <p>Это зависит от того, как автор собрал игру, а на странице загрузки об этом почти никогда не пишут. Если можете открыть папку игры, посмотрите, что внутри:</p>
+    <div class="scroll"><table>
+      <thead><tr><th scope="col">Что лежит в папке</th><th scope="col">Что это значит</th></tr></thead>
+      <tbody>
+        <tr><td><code>…_Data/Managed</code>, внутри много файлов <code>.dll</code></td><td>Сборка Mono. Шансы хорошие</td></tr>
+        <tr><td><code>GameAssembly.dll</code> рядом с .exe</td><td>Сборка IL2CPP. Sanagi её не запустит</td></tr>
+      </tbody>
+    </table></div>
+    <p>Компьютера под рукой нет? Просто нажмите «Скачать»: по zip-архиву Sanagi обычно сам узнаёт, какая это сборка. А если на странице есть версия, которая идёт прямо в браузере, сначала попробуйте её.</p>
+    <h2>Касания вместо мыши</h2>
+    <ul>
+      <li>Палец — это мышь: коснулись — щелчок, повели — перетащили.</li>
+      <li>Мелкий текст? Разведите два пальца, и станет крупнее. Короткое касание двумя пальцами — правая кнопка.</li>
+      <li>Если игра ждёт клавиши, они появятся на экране.</li>
+    </ul>
+    <h2>Что не заработает</h2>
+    <ul>
+      <li>Сборки IL2CPP: их код уже переведён в команды для процессора ПК.</li>
+      <li>Сетевые игры и игры со своей защитой через интернет.</li>
+      <li>ПК-сборки на Unreal Engine, Godot и GameMaker.</li>
+      <li>Некоторые игры выглядят чуть иначе: необычные эффекты Sanagi рисует приблизительно. Несколько новых игр открываются без меню.</li>
+      <li>Очень большим играм может не хватить памяти, особенно на старых iPhone. Оставьте и свободное место: архив распаковывается на телефоне.</li>
+      <li>Некоторые игры просто ломаются. Если ваша не пошла, напишите название на <a href="mailto:sanagi.app@icloud.com">sanagi.app@icloud.com</a>, я посмотрю.</li>
+    </ul>
+    <h2>Как это устроено</h2>
+    <p>Игра на Unity обычно состоит из двух частей: код самой игры и движок, который запускает её в Windows. Вторую часть Sanagi не трогает, а первую исполняет на своём движке, он построен на открытом .NET. Программ Unity внутри нет, и игра остаётся на вашем телефоне.</p>
+    <h2>Сохранения</h2>
+    <p>У каждой игры свои сохранения, они лежат на iPhone. Чтобы была копия, откройте <strong>Настройки → Сохранения в облаке</strong> и выберите папку в «Файлах», например в iCloud Drive. Сохранения копируются туда после каждой игры, а на другом iPhone или iPad вернутся, когда вы поставите ту же игру.</p>
+    <p>Сохранения с компьютера в Sanagi не переносятся.</p>
+    <h2>Сохраните весь сайт, а не одну игру</h2>
+    <p>Во вкладке <strong>Игры</strong> нажмите <strong>+</strong> и введите адрес любимого сайта с играми. Большинство сайтов со списком игр превращаются в полку с обложками. Игры, которые не запустятся, помечены ещё до скачивания, а когда выйдет новая версия, Sanagi об этом скажет. Это бесплатно.</p>
+    <div class="shots">
+      <figure><img src="../../../guides/img/sites-ru.webp" width="300" height="652" loading="lazy" decoding="async" alt="Наш демо-сайт Lantern Arcade — полка в Sanagi"><figcaption>Наш демо-сайт Lantern Arcade — полка в Sanagi</figcaption></figure>
+    </div>
+
+    <h2>Вопросы</h2>
+    <dl class="faq">
+      <dt>Sanagi бесплатный?</dt>
+      <dd>Да. Искать, скачивать и играть можно бесплатно, без рекламы и аккаунта. Sanagi Pro — покупка по желанию: «Изменить игру», перевод, ускорение и дополнительные значки.</dd>
+      <dt>Нужен ли компьютер или джейлбрейк?</dt>
+      <dd>Нет. Игра скачивается прямо на iPhone, а Sanagi — обычное приложение из App Store.</dd>
+      <dt>Какие версии Unity подходят?</dt>
+      <dd>Я проверял игры на версиях от Unity 4.6 до Unity 6. Важнее не версия, а вид сборки: у Mono шансы хорошие, IL2CPP не пойдёт.</dd>
+      <dt>Можно так играть в игры из Steam?</dt>
+      <dd>К Steam приложение не подключается. Подходят игры, которые можно скачать файлом, например со страницы автора.</dd>
+      <dt>Работают ли здесь «Изменить игру» и ускорение?</dt>
+      <dd>Да, во многих таких играх. И то и другое входит в Sanagi Pro. Чтобы играть, Pro не нужен.</dd>
+      <dt>А на iPad работает?</dt>
+      <dd>Да, на iPhone и iPad с iOS 26 или iPadOS 26 и новее.</dd>
+    </dl>
+    <p class="cta"><a class="store" href="https://apps.apple.com/app/apple-store/id6845595642?pt=128848143&amp;ct=site-unity&amp;mt=8">Скачать бесплатно в App Store</a><span class="need">iPhone и iPad, iOS 26 и новее. В странах ЕС пока недоступно.</span></p>
+
+    <h2>Другие инструкции</h2>
+    <ul class="guides">
+      <li><a href="../renpy-on-iphone/">Как играть в игры Ren'Py на iPhone</a><span>ПК-версия визуальной новеллы на телефоне, без компьютера.</span></li>
+      <li><a href="../rpg-maker-mv-mz-on-iphone/">Как играть в игры RPG Maker MV и MZ на iPhone</a><span>Архив для ПК, экранный геймпад, быстрое сохранение. И как отличить MV от XP.</span></li>
+      <li><a href="../twine-html-games-on-iphone/">Как играть в игры Twine и HTML на iPhone без интернета</a><span>Открыть скачанный .html или zip и не терять сохранения.</span></li>
+      <li><a href="../joiplay-alternative-for-iphone/">Есть ли JoiPlay для iPhone?</a><span>Нет, только для Android. Что работает на iPhone вместо него, по движкам.</span></li>
+      <li><a href="../flash-games-on-iphone/">Как играть во флеш-игры на iPhone</a><span>Запустить старый .swf без интернета или понять, почему он не идёт.</span></li>
+      <li><a href="../text-adventures-on-iphone/">Как играть в текстовые квесты на iPhone</a><span>Каким бесплатным приложением открыть .qsp, .quest, .html и .z8.</span></li>
+    </ul>
+
+    <div class="page-footer">
+      <div class="links">
+        <a href="../../../ru/index.html">Поддержка</a>
+        <a href="../../../ru/games/">Бесплатные игры</a>
+        <a href="../../../ru/privacy.html">Политика конфиденциальности</a>
+        <a href="../../../guides/unity-pc-games-on-iphone/" hreflang="en">English</a>
+      </div>
+      <p>Sanagi не связана с Unity Technologies и её аффилированными лицами и не спонсируется ими. Unity — товарный знак или зарегистрированный товарный знак Unity Technologies или её аффилированных лиц в США и других странах.</p>
+      <p>Sanagi</p>
+    </div>
+  </div>
+</body>
+</html>
