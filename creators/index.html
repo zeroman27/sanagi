@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>For game creators — Sanagi</title>
+  <meta name="description" content="Add a “Play on iPhone with Sanagi” button to your game page. Free, no SDK, no account.">
+  <link rel="stylesheet" href="../style.css">
+  <style>
+    textarea, input { width: 100%; font: 14px ui-monospace, Menlo, monospace; padding: 10px; border-radius: 10px;
+                      border: 1px solid var(--border); background: var(--code-bg); color: var(--text); }
+    textarea { height: 120px; }
+    .preview { padding: 18px; border: 1px dashed var(--border); border-radius: 14px; text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="page-header">
+      <p class="app">Sanagi</p>
+      <h1>For game creators</h1>
+      <p class="updated">Your HTML, Twine, Ren'Py or RPG Maker game — playable on iPhone</p>
+    </div>
+
+    <p>Many of your players are on iPhone. Sanagi lets them download your game from your page and play it offline — no port, no SDK, no account. Add this button next to your download link: it opens your page inside Sanagi, where players tap your usual Download button. If they don't have Sanagi yet, it takes them to the App Store first.</p>
+
+    <h2>1. Your game page</h2>
+    <input id="page" type="url" placeholder="https://you.itch.io/your-game" value="https://you.itch.io/your-game">
+
+    <h2>2. Preview</h2>
+    <div class="preview" id="preview"></div>
+
+    <h2>3. Copy into your page</h2>
+    <p>HTML (itch.io: Edit game → Description → HTML mode):</p>
+    <textarea id="html" readonly></textarea>
+    <p>Markdown or plain link:</p>
+    <textarea id="md" readonly style="height:70px"></textarea>
+
+    <h2>Good to know</h2>
+    <ul>
+      <li>Sanagi plays HTML5, Twine (SugarCube, Harlowe), Ren'Py, RPG Maker MV/MZ and more, fully offline.</li>
+      <li>Your files are downloaded from your page as usual — your download counts and payments stay yours.</li>
+      <li>Want your game in Sanagi's free Games tab or have a question? <a href="mailto:sanagi.app@icloud.com">sanagi.app@icloud.com</a></li>
+    </ul>
+  </div>
+  <script>
+    var BADGE = 'https://zeroman27.github.io/sanagi/creators/badge.svg';
+    function esc(s) { return s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'); }
+    function update() {
+      var v = document.getElementById('page').value.trim();
+      var link = 'https://zeroman27.github.io/sanagi/get/?url=' + encodeURIComponent(v);
+      var html = '<a href="' + esc(link) + '"><img src="' + BADGE + '" width="200" height="56" alt="Play on iPhone with Sanagi"></a>';
+      document.getElementById('html').value = html;
+      document.getElementById('md').value = '[![Play on iPhone with Sanagi](' + BADGE + ')](' + link + ')';
+      var pv = document.getElementById('preview'); pv.textContent = '';
+      var a = document.createElement('a'); a.href = link;
+      var img = document.createElement('img'); img.src = 'badge.svg'; img.width = 200; img.height = 56; img.alt = 'Play on iPhone with Sanagi';
+      a.appendChild(img); pv.appendChild(a);
+    }
+    document.getElementById('page').addEventListener('input', update); update();
+  </script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Play on iPhone — Sanagi</title>
+  <meta name="description" content="Download this game in Sanagi and play it offline on iPhone.">
+  <meta name="apple-itunes-app" content="app-id=6845595642">
+  <link rel="stylesheet" href="../style.css">
+  <style>
+    .get { text-align: center; padding-top: 12px; }
+    .get .game { font-weight: 600; word-break: break-all; }
+    .get .btn { display: block; max-width: 340px; margin: 14px auto; padding: 14px 18px; border-radius: 14px;
+                font-weight: 600; text-decoration: none; }
+    .get .primary { background: var(--accent); color: #fff; }
+    .get .secondary { border: 1px solid var(--border); color: var(--text); }
+    .get img.badge { margin: 8px auto 4px; display: block; }
+  </style>
+</head>
+<body>
+  <div class="wrap get">
+    <img class="badge" src="../creators/badge.svg" width="200" height="56" alt="Sanagi">
+    <h1>Play this game on iPhone</h1>
+    <p id="where">Sanagi downloads browser games — HTML, Twine, Ren'Py, RPG Maker — and plays them offline.</p>
+    <a class="btn primary" id="store" href="https://apps.apple.com/app/apple-store/id6845595642?pt=128848143&amp;ct=creator&amp;mt=8">Get Sanagi — free on the App Store</a>
+    <a class="btn secondary" id="open" href="sanagi://get">I have Sanagi — open the game</a>
+    <p class="updated">After installing, come back to this page and tap “I have Sanagi”.</p>
+  </div>
+  <script>
+    // Адрес игры — из ?url=. Показываем только http(s) и только как текст.
+    (function () {
+      var raw = new URLSearchParams(location.search).get('url') || '';
+      var u; try { u = new URL(raw); } catch (e) { return; }
+      if (u.protocol !== 'https:' && u.protocol !== 'http:') return;
+      var p = document.getElementById('where');
+      p.textContent = 'Game page: ';
+      var b = document.createElement('span'); b.className = 'game'; b.textContent = u.host + u.pathname;
+      p.appendChild(b);
+      document.getElementById('open').href = 'sanagi://get?url=' + encodeURIComponent(u.href);
+    })();
+  </script>
+</body>
+</html>
